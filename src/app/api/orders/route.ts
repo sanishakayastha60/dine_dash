@@ -14,10 +14,6 @@ function generateOrderNumber() {
   return `ORD-${randomUUID().slice(0, 8).toUpperCase()}`;
 }
 
-function generateToken() {
-  return `PICK-${randomUUID().slice(0, 8).toUpperCase()}`;
-}
-
 export async function POST(request: Request) {
   try {
     // 1. Authenticate customer
@@ -157,7 +153,6 @@ export async function POST(request: Request) {
         for (const restaurant of restaurantGroups) {
           await tx.businessOrder.create({
             data: {
-              tokenNumber: generateToken(),
               orderId: order.id,
               businessId: restaurant.businessId,
               totalAmount: restaurant.totalAmount,

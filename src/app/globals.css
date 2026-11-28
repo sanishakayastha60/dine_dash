@@ -128,3 +128,13 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  .draw-border {
+    transition: stroke-dashoffset 0.7s ease;
+  }
+
+  .draw-border-container:hover .draw-border {
+    stroke-dashoffset: 0;
+  }
+}
