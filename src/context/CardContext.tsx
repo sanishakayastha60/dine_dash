@@ -9,6 +9,7 @@ import {
   useCallback,
 } from "react";
 
+export type OrderType = "DINE_IN" | "PICKUP";
 export type CartItem = {
   id: string;
   menuItemId: string;
@@ -27,22 +28,44 @@ export type CartItem = {
   };
 };
 
+export type CartBusiness = {
+  id: string;
+  businessId: string;
+  fulfillmentType: OrderType;
+  business: {
+    id: string;
+    name: string;
+  };
+};
+
 type CartContextType = {
   cart: CartItem[];
+  businesses: CartBusiness[];
   loading: boolean;
   totalItems: number;
   totalPrice: number;
   refreshCart: () => Promise<void>;
-  addToCart: (menuItemId: string) => Promise<void>;
+  addToCart: (menuItemId: string, fulfillmentType: OrderType) => Promise<void>;
   updateQuantity: (menuItemId: string, quantity: number) => Promise<void>;
   removeFromCart: (menuItemId: string) => Promise<void>;
+  orderTypes: Record<string, OrderType>;
+  setOrderType: (businessId: string, type: OrderType) => void;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [businesses, setBusinesses] = useState<CartBusiness[]>([]);
   const [loading, setLoading] = useState(true);
+  const [orderTypes, setOrderTypes] = useState<Record<string, OrderType>>({});
+
+  const setOrderType = (businessId: string, type: OrderType) => {
+    setOrderTypes((previous) => ({
+      ...previous,
+      [businessId]: type,
+    }));
+  };
 
   const refreshCart = useCallback(async () => {
     try {
@@ -51,6 +74,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!response.ok) {
         if (response.status === 401) {
           setCart([]);
+          setBusinesses([]);
+          setOrderTypes({});
           return;
         }
 
@@ -58,8 +83,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
 
       const data = await response.json();
+      const items: CartItem[] = data.cart?.items ?? [];
+      const cartBusinesses: CartBusiness[] = data.cart?.businesses ?? [];
 
-      setCart(data.cart?.items ?? []);
+      setCart(items);
+      setBusinesses(cartBusinesses);
+
+      const preferences: Record<string, OrderType> = {};
+
+      cartBusinesses.forEach((business) => {
+        preferences[business.businessId] = business.fulfillmentType;
+      });
+
+      setOrderTypes(preferences);
     } catch (error) {
       console.error("FETCH CART ERROR:", error);
     } finally {
@@ -71,17 +107,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     refreshCart();
   }, [refreshCart]);
 
-  const addToCart = async (menuItemId: string) => {
+  const addToCart = async (menuItemId: string, fulfillmentType: OrderType) => {
     const response = await fetch("/api/cart", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ menuItemId, quantity: 1 }),
+      body: JSON.stringify({ menuItemId, quantity: 1, fulfillmentType }),
     });
 
+    const data = await response.json();
     if (!response.ok) {
-      const data = await response.json();
       throw new Error(data.message || "Unable to add item");
     }
 
@@ -138,6 +174,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider
       value={{
         cart,
+        businesses,
         loading,
         totalItems,
         totalPrice,
@@ -145,6 +182,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         addToCart,
         updateQuantity,
         removeFromCart,
+        orderTypes,
+        setOrderType,
       }}
     >
       {children}

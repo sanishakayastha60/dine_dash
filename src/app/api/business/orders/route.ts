@@ -4,14 +4,12 @@ import { getCurrentUser } from "@/lib/getCurrentUser";
 
 export async function GET() {
   try {
-    // 1. Authenticate business owner
     const user = await getCurrentUser();
 
     if (!user || user.role !== "BUSINESS") {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    // 2. Find business associated with logged-in user
     const business = await prisma.businessInfo.findUnique({
       where: {
         userId: user.id,
@@ -29,12 +27,18 @@ export async function GET() {
       );
     }
 
-    // 3. Get orders belonging to this business
     const orders = await prisma.businessOrder.findMany({
       where: {
         businessId: business.id,
       },
-      include: {
+      select: {
+        id: true,
+        tokenNumber: true,
+        status: true,
+        fulfillmentType: true,
+        totalAmount: true,
+        createdAt: true,
+
         order: {
           select: {
             id: true,
@@ -46,6 +50,7 @@ export async function GET() {
             createdAt: true,
           },
         },
+
         items: {
           select: {
             id: true,
@@ -56,6 +61,7 @@ export async function GET() {
           },
         },
       },
+
       orderBy: {
         createdAt: "desc",
       },

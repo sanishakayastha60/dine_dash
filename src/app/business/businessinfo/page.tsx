@@ -29,6 +29,9 @@ export default function BusinessInfo() {
   const [coverImageUrl, setCoverImageUrl] = useState("");
   const [logoImageUrl, setLogoImageUrl] = useState("");
 
+  const [allowDineIn, setAllowDineIn] = useState(false);
+  const [allowPickup, setAllowPickup] = useState(true);
+
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -47,9 +50,13 @@ export default function BusinessInfo() {
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError("");
+    if (!allowDineIn && !allowPickup) {
+      e.preventDefault();
+      setError("Please select at least one ordering option.");
+      return;
+    }
 
+    setError("");
     const formData = new FormData();
 
     formData.set("name", form.businessName);
@@ -58,6 +65,8 @@ export default function BusinessInfo() {
     formData.set("type", form.businessType);
     formData.set("number", form.phone);
     formData.set("specialNotice", form.specialNotice);
+    formData.set("allowDineIn", String(allowDineIn));
+    formData.set("allowPickup", String(allowPickup));
     formData.set("cover", form.coverUrl);
     formData.set("logo", form.logoUrl);
 
@@ -136,6 +145,27 @@ export default function BusinessInfo() {
         rows={2}
         className={inputClass}
       />
+      <div>
+        <label>
+          <input
+            type="checkbox"
+            checked={allowDineIn}
+            onChange={(e) => setAllowDineIn(e.target.checked)}
+          />
+          Dine-in
+        </label>
+
+        <label>
+          <input
+            type="checkbox"
+            checked={allowPickup}
+            onChange={(e) => setAllowPickup(e.target.checked)}
+          />
+          Pickup
+        </label>
+
+        {error && <p className="text-red-500">{error}</p>}
+      </div>
       <div className="flex flex-col gap-1">
         <label className={labelClass} htmlFor="cover">
           Cover Image

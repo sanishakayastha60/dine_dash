@@ -19,9 +19,12 @@ type OrderItem = {
   price: string | number;
 };
 
+type FulfillmentType = "DINE_IN" | "PICKUP";
+
 type BusinessOrder = {
   id: string;
-  tokenNumber: string;
+  tokenNumber: string | null;
+  fulfillmentType: FulfillmentType;
   status: OrderStatus;
   totalAmount: string | number;
   createdAt: string;
@@ -300,7 +303,7 @@ export default function BusinessOrdersPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-bold text-gray-900">
-                          {order.tokenNumber}
+                          Restaurant Order
                         </h3>
 
                         <span
@@ -326,11 +329,33 @@ export default function BusinessOrdersPage() {
 
                   {/* Order Body */}
                   <div className="grid gap-6 p-5 md:grid-cols-2">
-                    {/* Customer Information */}
+                    '
+                    <div className="md:col-span-2 rounded-xl border bg-gray-50 p-4">
+                      <p className="text-sm font-semibold text-gray-700">
+                        Order Type
+                      </p>
+
+                      {order.fulfillmentType === "DINE_IN" ? (
+                        <span className="mt-2 inline-block rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-blue-700">
+                          🍽️ Dine In
+                        </span>
+                      ) : (
+                        <span className="mt-2 inline-block rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-700">
+                          🛍️ Pickup
+                        </span>
+                      )}
+                    </div>
+                    '{/* Customer Information */}
                     <div>
                       <h4 className="mb-3 text-sm font-semibold text-gray-900">
                         Customer Information
                       </h4>
+                      <p className="text-gray-700">
+                        <span className="text-gray-400">Order Type:</span>{" "}
+                        {order.fulfillmentType === "DINE_IN"
+                          ? "Dine In"
+                          : "Pickup"}
+                      </p>
 
                       <div className="space-y-2 text-sm">
                         <p className="text-gray-700">
@@ -354,7 +379,6 @@ export default function BusinessOrdersPage() {
                         </p>
                       </div>
                     </div>
-
                     {/* Items */}
                     <div>
                       <h4 className="mb-3 text-sm font-semibold text-gray-900">
@@ -404,6 +428,28 @@ export default function BusinessOrdersPage() {
                       <p className="font-semibold text-gray-800">
                         {order.tokenNumber}
                       </p>
+                      <div>
+                        {order.tokenNumber ? (
+                          <div className="rounded-lg border-2 border-dashed border-green-400 bg-white px-5 py-3">
+                            <p className="text-xs text-gray-500">
+                              {order.fulfillmentType === "DINE_IN"
+                                ? "Customer Order Token"
+                                : "Customer Pickup Token"}
+                            </p>
+
+                            <p className="mt-1 text-2xl font-extrabold tracking-wider text-green-600">
+                              {order.tokenNumber}
+                            </p>
+                          </div>
+                        ) : (
+                          <div>
+                            <p className="text-xs text-gray-500">Order Token</p>
+                            <p className="text-sm text-yellow-600 font-medium">
+                              Generated after acceptance
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     {actions.length > 0 && (

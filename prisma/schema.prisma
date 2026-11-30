@@ -55,6 +55,11 @@ enum PaymentStatus {
   FAILED
 }
 
+enum FulfillmentType {
+  DINE_IN
+  PICKUP
+}
+
 model User {
   id            String    @id @default(uuid())
   name          String?
@@ -125,9 +130,12 @@ model BusinessInfo {
   specialNotice  String?
   coverUrl       String
   logoUrl        String
+  allowDineIn    Boolean         @default(false)
+  allowPickup    Boolean         @default(true)
   isVerified     Boolean         @default(false)
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   businessOrders BusinessOrder[]
+  cartBusinesses CartBusiness[]
 
   menuItems  MenuItem[]
   categories BusinessCategory[]
@@ -181,12 +189,13 @@ model BusinessCategory {
 }
 
 model Cart {
-  id        String     @id @default(uuid())
-  userId    String     @unique
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items     CartItem[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id         String         @id @default(uuid())
+  userId     String         @unique
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items      CartItem[]
+  businesses CartBusiness[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 }
 
 model CartItem {
@@ -195,14 +204,29 @@ model CartItem {
   menuItemId String
   quantity   Int    @default(1)
 
-  cart     Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  cart       Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem       @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([cartId, menuItemId])
   @@index([menuItemId])
+}
+
+model CartBusiness {
+  id              String          @id @default(uuid())
+  cartId          String
+  businessId      String
+  fulfillmentType FulfillmentType
+
+  cart       Cart         @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  business   BusinessInfo @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([cartId, businessId])
+  @@index([businessId])
 }
 
 model Order {
@@ -232,8 +256,9 @@ model BusinessOrder {
   id          String  @id @default(uuid())
   tokenNumber String? @unique
 
-  orderId    String
-  businessId String
+  orderId         String
+  businessId      String
+  fulfillmentType FulfillmentType @default(PICKUP)
 
   order    Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   business BusinessInfo @relation(fields: [businessId], references: [id], onDelete: Restrict)

@@ -8,9 +8,9 @@ import MenuIcon from "@mui/icons-material/Menu";
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Explore Restaurants", href: "/restaurants" },
-  { label: "Food Categories", href: "/categories" },
-  { label: "My Orders", href: "/orders" },
+  { label: "Explore Restaurants", href: "#restaurant" },
+  { label: "Explore Food Items", href: "#fooditems" },
+  { label: "My Orders", href: "/cart" },
   { label: "How It Works", href: "/how-it-works" },
 ];
 
@@ -58,7 +58,7 @@ export default function Navbar() {
           >
             <div
               className={`flex items-center bg-[#F7F7F5] px-4 py-2 border border-black transition-all duration-600 ${
-                isSearchFocused ? "flex-1" : "w-62"
+                isSearchFocused ? "flex-1" : "w-78"
               } hover:border-[#788653]`}
             >
               <SearchIcon
@@ -76,7 +76,7 @@ export default function Navbar() {
                 placeholder="Search restaurants, food..."
                 onFocus={() => setIsSearchFocused(true)}
                 onBlur={() => setIsSearchFocused(false)}
-                className="bg-transparent outline-none px-2 w-62 text-sm text-gray-800 placeholder:text-gray-400"
+                className="bg-transparent outline-none px-2 w-78 text-sm text-gray-800 placeholder:text-gray-400"
               />
             </div>
             {/* Menu */}
@@ -135,6 +135,18 @@ export default function Navbar() {
                         {link.label}
                       </Link>
                     ))}
+                    <div>
+                      <Link
+                        href="/login"
+                        className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
+                      >
+                        <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
+
+                        <span className="relative z-10">
+                          Register your Business
+                        </span>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>

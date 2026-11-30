@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import OrderAutoRefresh from "./OrderAutoRefresh";
-
+import CancelOrderButton from "@/app/components/CancelOrderButton";
 type Props = {
   params: Promise<{ id: string }>;
 };
@@ -19,7 +20,31 @@ const statusStyles: Record<string, string> = {
   REJECTED: "bg-red-100 text-red-800",
 };
 
-export default async function OrderConfirmationPage({ params }: Props) {
+const statusLabels: Record<string, string> = {
+  PENDING: "Waiting for Confirmation",
+  ACCEPTED: "Order Accepted",
+  PREPARING: "Preparing Your Order",
+  READY: "Ready for Collection",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  REJECTED: "Rejected",
+};
+
+// Server Component: Suspense boundary
+export default function OrderConfirmationPage(props: Props) {
+  return (
+    <Suspense
+      fallback={
+        <div className="text-center py-20">Loading order details...</div>
+      }
+    >
+      <OrderConfirmationContent {...props} />
+    </Suspense>
+  );
+}
+
+// All dynamic data access stays inside this component
+async function OrderConfirmationContent({ params }: Props) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
@@ -62,7 +87,7 @@ export default async function OrderConfirmationPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-12">
-      {/* Auto refresh */}
+      {/* Auto Refresh */}
       <OrderAutoRefresh />
 
       {/* Success Message */}
@@ -105,16 +130,31 @@ export default async function OrderConfirmationPage({ params }: Props) {
             {/* Business Header */}
             <div className="bg-gray-50 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-bold">
-                  {businessOrder.business.name}
-                </h2>
+                <div>
+                  <h2 className="text-xl font-bold">
+                    {businessOrder.business.name}
+                  </h2>
+
+                  <div className="mt-2">
+                    {businessOrder.fulfillmentType === "DINE_IN" ? (
+                      <span className="inline-block rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-700">
+                        🍽️ Dine In
+                      </span>
+                    ) : (
+                      <span className="inline-block rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
+                        🛍️ Pickup
+                      </span>
+                    )}
+                  </div>
+                </div>
 
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    statusStyles[businessOrder.status]
+                    statusStyles[businessOrder.status] ||
+                    "bg-gray-100 text-gray-700"
                   }`}
                 >
-                  {businessOrder.status}
+                  {statusLabels[businessOrder.status] || businessOrder.status}
                 </span>
               </div>
 
@@ -122,17 +162,34 @@ export default async function OrderConfirmationPage({ params }: Props) {
                 {businessOrder.business.address}
               </p>
 
-              {/* Pickup Token */}
+              <div className="mt-3">
+                <span className="text-sm font-medium text-gray-500">
+                  Order Type:
+                </span>
 
-              {/* Pickup Token */}
+                <span className="ml-2 rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-700">
+                  {businessOrder.fulfillmentType === "DINE_IN"
+                    ? "🍽️ Dine In"
+                    : "🛍️ Pickup"}
+                </span>
+              </div>
+
+              {/* Cancel Order */}
+              {businessOrder.status === "PENDING" && (
+                <CancelOrderButton orderId={businessOrder.id} />
+              )}
+
+              {/* Order Token */}
               {businessOrder.status === "ACCEPTED" ||
               businessOrder.status === "PREPARING" ||
               businessOrder.status === "READY" ||
               businessOrder.status === "COMPLETED" ? (
-                businessOrder.tokenNumber ? (
+                businessOrder.tokenNumber && (
                   <div className="mt-5 rounded-xl border-2 border-dashed border-green-400 bg-white p-5 text-center">
                     <p className="text-sm text-gray-500">
-                      Your Restaurant Pickup Token
+                      {businessOrder.fulfillmentType === "DINE_IN"
+                        ? "Your Dine-In Order Number"
+                        : "Your Pickup Token"}
                     </p>
 
                     <h3 className="mt-2 text-3xl font-extrabold tracking-wider text-green-600">
@@ -140,11 +197,12 @@ export default async function OrderConfirmationPage({ params }: Props) {
                     </h3>
 
                     <p className="mt-2 text-xs text-gray-500">
-                      Show this token at the restaurant when collecting your
-                      order.
+                      {businessOrder.fulfillmentType === "DINE_IN"
+                        ? "Show this number to the restaurant staff when you arrive."
+                        : "Show this token when collecting your order."}
                     </p>
                   </div>
-                ) : null
+                )
               ) : businessOrder.status === "PENDING" ? (
                 <div className="mt-5 rounded-xl border border-yellow-200 bg-yellow-50 p-5 text-center">
                   <div className="text-3xl">⏳</div>
@@ -154,23 +212,9 @@ export default async function OrderConfirmationPage({ params }: Props) {
                   </h3>
 
                   <p className="mt-1 text-sm text-yellow-700">
-                    The business has received your order. Your pickup token will
-                    be generated once they accept it.
+                    Your order is waiting for restaurant confirmation. Your
+                    order number will be generated once accepted.
                   </p>
-                </div>
-              ) : businessOrder.status === "REJECTED" ? (
-                <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-center">
-                  <h3 className="font-semibold text-red-700">Order Rejected</h3>
-
-                  <p className="mt-1 text-sm text-red-600">
-                    Unfortunately, this business could not accept your order.
-                  </p>
-                </div>
-              ) : businessOrder.status === "CANCELLED" ? (
-                <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5 text-center">
-                  <h3 className="font-semibold text-red-700">
-                    Order Cancelled
-                  </h3>
                 </div>
               ) : null}
             </div>

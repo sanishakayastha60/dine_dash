@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/getCurrentUser";
 import { z } from "zod";
-import { generateKey } from "crypto";
-import { randomUUID } from "crypto";
 
 const statusSchema = z.object({
   status: z.enum(["ACCEPTED", "PREPARING", "READY", "COMPLETED", "REJECTED"]),
@@ -11,7 +10,7 @@ const statusSchema = z.object({
 
 const transitions = {
   PENDING: ["ACCEPTED", "REJECTED"],
-  ACCEPTED: ["PREPARING", "REJECTED"],
+  ACCEPTED: ["PREPARING"],
   PREPARING: ["READY"],
   READY: ["COMPLETED"],
   COMPLETED: [],
@@ -36,7 +35,17 @@ export async function PATCH(
 
     const { id } = await params;
 
-    const body = await request.json();
+    let body;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { message: "Invalid request body" },
+        { status: 400 },
+      );
+    }
+
     const validation = statusSchema.safeParse(body);
 
     if (!validation.success) {
@@ -67,20 +76,33 @@ export async function PATCH(
         throw new Error("ORDER_NOT_FOUND");
       }
 
+      const nextStatus = validation.data.status;
       const allowed = transitions[existingOrder.status];
 
-      if (!allowed.includes(validation.data.status as never)) {
+      if (!(allowed as readonly string[]).includes(nextStatus)) {
         throw new Error("INVALID_STATUS_TRANSITION");
       }
 
-      return tx.businessOrder.update({
-        where: { id },
+      const result = await tx.businessOrder.updateMany({
+        where: {
+          id,
+          businessId: business.id,
+          status: existingOrder.status,
+        },
         data: {
-          status: validation.data.status,
-          ...(validation.data.status === "ACCEPTED" && {
+          status: nextStatus,
+          ...(nextStatus === "ACCEPTED" && {
             tokenNumber: existingOrder.tokenNumber ?? generateToken(),
           }),
         },
+      });
+
+      if (result.count !== 1) {
+        throw new Error("ORDER_ALREADY_UPDATED");
+      }
+
+      return tx.businessOrder.findUnique({
+        where: { id },
         include: {
           items: true,
           order: true,
@@ -90,7 +112,7 @@ export async function PATCH(
 
     return NextResponse.json({
       success: true,
-      message: "Order status updated",
+      message: "Order status updated successfully",
       order: updated,
     });
   } catch (error) {
@@ -106,6 +128,16 @@ export async function PATCH(
         return NextResponse.json(
           { message: "Invalid order status transition" },
           { status: 400 },
+        );
+      }
+
+      if (error.message === "ORDER_ALREADY_UPDATED") {
+        return NextResponse.json(
+          {
+            message:
+              "This order has already been updated. Refresh and try again.",
+          },
+          { status: 409 },
         );
       }
     }
