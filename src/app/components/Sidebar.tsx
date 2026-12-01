@@ -5,52 +5,54 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 
-import MenuOpenSharpIcon from "@mui/icons-material/MenuOpenSharp";
-import MenuOutlinedIcon from "@mui/icons-material/MenuOutlined";
-import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
-import MicrowaveOutlinedIcon from "@mui/icons-material/MicrowaveOutlined";
-import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
-import FoodBankOutlinedIcon from "@mui/icons-material/FoodBankOutlined";
-import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
-import DateRangeOutlinedIcon from "@mui/icons-material/DateRangeOutlined";
-import CommentOutlinedIcon from "@mui/icons-material/CommentOutlined";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
-import PublicIcon from "@mui/icons-material/Public";
-import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import {
+  SquareChevronLeft,
+  Menu,
+  LayoutDashboard,
+  BookUser,
+  CalendarArrowDown,
+  MessageSquareText,
+  ClipboardPen,
+  HandPlatter,
+  BookOpenText,
+  Settings,
+  LogOut,
+  Globe,
+} from "lucide-react";
 
 const menuItems = [
-  { name: "Dashboard", href: "/business", icon: DashboardOutlinedIcon },
+  { name: "Dashboard", href: "/business", icon: LayoutDashboard },
   {
     name: "Restaurant Profile",
     href: "/business/profile",
-    icon: MicrowaveOutlinedIcon,
+    icon: BookUser,
   },
   {
     name: "Menu Management",
     href: "/business/menu",
-    icon: MenuBookOutlinedIcon,
+    icon: BookOpenText,
   },
   {
     name: "Food Categories",
     href: "/business/categories",
-    icon: FoodBankOutlinedIcon,
+    icon: HandPlatter,
   },
   {
     name: "Pickup Orders",
     href: "/business/orders",
-    icon: AssignmentOutlinedIcon,
+    icon: ClipboardPen,
   },
   {
     name: "Reservations",
     href: "/business/reservations",
-    icon: DateRangeOutlinedIcon,
+    icon: CalendarArrowDown,
   },
   {
     name: "Customer Reviews",
     href: "/business/reviews",
-    icon: CommentOutlinedIcon,
+    icon: MessageSquareText,
   },
-  { name: "Settings", href: "/business/settings", icon: SettingsOutlinedIcon },
+  { name: "Settings", href: "/business/settings", icon: Settings },
 ];
 
 export default function Sidebar() {
@@ -71,9 +73,9 @@ export default function Sidebar() {
         aria-label="Open navigation menu"
         aria-expanded={mobileOpen}
         className="fixed top-4 left-4 z-50 flex md:hidden items-center justify-center
-        w-10 h-10 rounded-lg bg-[#872408] text-[#F3E8C8] shadow-md"
+        w-10 h-10 rounded-lg bg-emerald-700 text-[#F3E8C8] shadow-md"
       >
-        <MenuOutlinedIcon />
+        <Menu />
       </button>
       {mobileOpen && (
         <div
@@ -118,10 +120,7 @@ export default function Sidebar() {
                       D
                     </span>
                     <span className="hidden group-hover:flex items-center justify-center">
-                      <MenuOutlinedIcon
-                        sx={{ fontSize: 26 }}
-                        className="text-emerald-700"
-                      />
+                      <Menu size={24} className="text-emerald-700" />
                     </span>
                   </>
                 )}
@@ -136,7 +135,7 @@ export default function Sidebar() {
                 className="hidden md:flex items-center gap-3 rounded-lg
    text-emerald-700"
               >
-                <MenuOpenSharpIcon />
+                <SquareChevronLeft />
               </button>
             )}
 
@@ -146,7 +145,7 @@ export default function Sidebar() {
               className="md:hidden"
               aria-label="Close mobile sidebar"
             >
-              <MenuOpenSharpIcon />
+              <SquareChevronLeft />
             </button>
           </div>
 
@@ -181,7 +180,7 @@ export default function Sidebar() {
                       md:${!isOpen ? "justify-center" : "justify-start"}
                     `}
                   >
-                    <Icon sx={{ fontSize: 22, flexShrink: 0 }} />
+                    <Icon size={20} />
 
                     <span
                       className={`
@@ -210,7 +209,7 @@ export default function Sidebar() {
               md:${!isOpen ? "justify-center" : "justify-start"}
             `}
           >
-            <PublicIcon sx={{ fontSize: 22, flexShrink: 0 }} />
+            <Globe size={20} />
 
             <span
               className={`text-sm font-medium whitespace-nowrap md:${isOpen ? "inline" : "hidden"}`}
@@ -230,7 +229,7 @@ export default function Sidebar() {
               md:${!isOpen ? "justify-center" : "justify-start"}
             `}
           >
-            <LogoutOutlinedIcon sx={{ fontSize: 22, flexShrink: 0 }} />
+            <LogOut size={20} />
 
             <span
               className={`text-sm font-medium whitespace-nowrap md:${isOpen ? "inline" : "hidden"} group-hover:font-bold`}
