@@ -113,6 +113,7 @@ async function BusinessSection() {
           businessType={business.businessType}
           coverUrl={business.coverUrl}
           logoUrl={business.logoUrl}
+          allowDineIn={business.allowDineIn}
         />
       ))}
     </div>
@@ -143,11 +144,6 @@ export default async function Home() {
               Food at your pace. Dine In or Out at your Comfort
             </h1>
             <OrderTypeSelector />
-            <input
-              type="text"
-              placeholder="Search Food or Restaurant"
-              className="mt-6 rounded-xl bg-white px-4 py-4"
-            />
           </div>
 
           {/* Right Side */}
@@ -243,9 +239,12 @@ export default async function Home() {
       <section className="py-8 px-4 md:py-16 md:px-8">
         <div className="w-full bg-black text-white py-8 px-4 flex flex-col justify-between items-center rounded-xl md:flex-row">
           <h2 className="font-bold text-4xl">Grow With Us.</h2>
-          <button className="bg-red-200 p-4 rounded-xl mt-4 md:mt-0">
+          <Link
+            href="/business/signup"
+            className="bg-red-200 p-4 rounded-xl mt-4 md:mt-0"
+          >
             Register Your Business
-          </button>
+          </Link>
         </div>
       </section>
       <Footer />
