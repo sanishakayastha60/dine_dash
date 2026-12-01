@@ -7,7 +7,9 @@ import Image from "next/image";
 export default function CartPage() {
   const {
     cart,
+    businesses,
     loading,
+    orderTypes,
     updateQuantity,
     removeFromCart,
     totalItems,
@@ -42,13 +44,13 @@ export default function CartPage() {
   // Group items by restaurant
   const groupedCart = cart.reduce(
     (groups, item) => {
-      const restaurantName = item.menuItem.business.name;
+      const businessId = item.menuItem.business.id;
 
-      if (!groups[restaurantName]) {
-        groups[restaurantName] = [];
+      if (!groups[businessId]) {
+        groups[businessId] = [];
       }
 
-      groups[restaurantName].push(item);
+      groups[businessId].push(item);
 
       return groups;
     },
@@ -64,24 +66,56 @@ export default function CartPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Cart Items */}
         <div className="lg:col-span-2 space-y-6">
-          {Object.entries(groupedCart).map(([restaurantName, items]) => {
+          {Object.entries(groupedCart).map(([businessId, items]) => {
+            const restaurant = items[0].menuItem.business;
             const restaurantTotal = items.reduce(
               (total, item) =>
                 total + Number(item.menuItem.price) * item.quantity,
               0,
             );
+            const restaurantItems = items.reduce(
+              (total, item) => total + item.quantity,
+              0,
+            );
+
+            const orderType = orderTypes[businessId];
+
+            const hasUnavailableItems = items.some(
+              (item) => !item.menuItem.isAvailable,
+            );
 
             return (
-              <div key={restaurantName} className="border rounded-xl p-5">
-                <h2 className="text-xl font-bold mb-4"> {restaurantName}</h2>
+              <div
+                key={businessId}
+                className="border rounded-xl p-5 bg-white shadow-sm"
+              >
+                {/* Restaurant Header */}
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5">
+                  <div>
+                    <h2 className="text-xl font-bold">{restaurant.name}</h2>
 
+                    <p className="text-sm text-gray-500">
+                      {restaurantItems} items
+                    </p>
+                  </div>
+
+                  <div className="bg-red-50 text-red-600 px-4 py-2 rounded-lg text-sm font-semibold w-fit">
+                    {orderType === "DINE_IN"
+                      ? "🍽️ Dine In"
+                      : orderType === "PICKUP"
+                        ? "🛍️ Pickup"
+                        : "Order type not selected"}
+                  </div>
+                </div>
+
+                {/* Food Items */}
                 <div className="space-y-5">
                   {items.map((item) => (
                     <div
                       key={item.id}
                       className="flex flex-col sm:flex-row gap-4 border-b pb-5 last:border-0 last:pb-0"
                     >
-                      <div className="relative w-full sm:w-28 h-28">
+                      <div className="w-full sm:w-28 h-28 shrink-0">
                         <img
                           src={item.menuItem.imageUrl || "/bg.jfif"}
                           alt={item.menuItem.name}
@@ -99,7 +133,7 @@ export default function CartPage() {
                         </p>
 
                         <p className="font-semibold mt-2">
-                          Rs. {item.menuItem.price}
+                          Rs. {item.menuItem.price.toString()}
                         </p>
 
                         {!item.menuItem.isAvailable && (
@@ -108,6 +142,7 @@ export default function CartPage() {
                           </p>
                         )}
 
+                        {/* Quantity Controls */}
                         <div className="flex items-center gap-4 mt-3">
                           <div className="flex items-center border rounded-lg">
                             <button
@@ -118,7 +153,7 @@ export default function CartPage() {
                                   item.quantity - 1,
                                 )
                               }
-                              className="px-3 py-1 font-bold"
+                              className="px-3 py-1 font-bold disabled:opacity-40"
                             >
                               −
                             </button>
@@ -136,7 +171,7 @@ export default function CartPage() {
                                   item.quantity + 1,
                                 )
                               }
-                              className="px-3 py-1 font-bold"
+                              className="px-3 py-1 font-bold disabled:opacity-40"
                             >
                               +
                             </button>
@@ -152,25 +187,57 @@ export default function CartPage() {
                       </div>
 
                       <div className="font-bold text-right">
-                        Rs. {Number(item.menuItem.price) * item.quantity}
+                        Rs.{" "}
+                        {(Number(item.menuItem.price) * item.quantity).toFixed(
+                          2,
+                        )}
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="border-t mt-4 pt-4 flex justify-between font-semibold">
-                  <span>Restaurant subtotal</span>
-                  <span>Rs. {restaurantTotal}</span>
+                {/* Restaurant Subtotal */}
+                <div className="border-t mt-5 pt-4 space-y-3">
+                  <div className="flex justify-between font-semibold">
+                    <span>Restaurant subtotal</span>
+                    <span>Rs. {restaurantTotal.toFixed(2)}</span>
+                  </div>
+
+                  {/* Individual Checkout */}
+                  {hasUnavailableItems ? (
+                    <button
+                      disabled
+                      className="w-full bg-gray-300 text-gray-600 py-3 rounded-xl cursor-not-allowed"
+                    >
+                      Remove unavailable items to continue
+                    </button>
+                  ) : !orderType ? (
+                    <button
+                      disabled
+                      className="w-full bg-gray-300 text-gray-600 py-3 rounded-xl cursor-not-allowed"
+                    >
+                      Order type not selected
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/checkout?businessId=${encodeURIComponent(
+                        businessId,
+                      )}`}
+                      className="block text-center bg-red-500 text-white py-3 rounded-xl hover:bg-red-600 transition"
+                    >
+                      Checkout {restaurant.name}
+                    </Link>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Order Summary */}
+        {/* Overall Cart Summary */}
         <div>
-          <div className="border rounded-xl p-6 sticky top-24">
-            <h2 className="text-xl font-bold mb-6">Order Summary</h2>
+          <div className="border rounded-xl p-6 sticky top-24 bg-white">
+            <h2 className="text-xl font-bold mb-6">Cart Summary</h2>
 
             <div className="flex justify-between mb-3">
               <span className="text-gray-500">Total items</span>
@@ -178,32 +245,35 @@ export default function CartPage() {
             </div>
 
             <div className="flex justify-between mb-3">
-              <span className="text-gray-500">Subtotal</span>
-              <span>Rs. {totalPrice}</span>
+              <span className="text-gray-500">Restaurants</span>
+              <span>{Object.keys(groupedCart).length}</span>
             </div>
 
             <div className="flex justify-between mb-3">
-              <span className="text-gray-500">Delivery fee</span>
-              <span>Calculated at checkout</span>
+              <span className="text-gray-500">Total subtotal</span>
+              <span>Rs. {totalPrice.toFixed(2)}</span>
+            </div>
+
+            <div className="flex justify-between mb-3">
+              <span className="text-gray-500">Payment</span>
+              <span className="font-medium">Pay at restaurant</span>
             </div>
 
             <hr className="my-4" />
 
             <div className="flex justify-between font-bold text-lg">
               <span>Total</span>
-              <span>Rs. {totalPrice}</span>
+              <span>Rs. {totalPrice.toFixed(2)}</span>
             </div>
 
-            <Link
-              href="/checkout"
-              className="block text-center bg-red-500 text-white py-3 rounded-xl mt-6 hover:bg-red-600"
-            >
-              Proceed to Checkout
-            </Link>
+            <p className="text-xs text-gray-500 mt-4">
+              Each restaurant has a separate checkout. Your order will be
+              confirmed individually.
+            </p>
 
             <Link
               href="/"
-              className="block text-center text-gray-500 mt-4 hover:underline"
+              className="block text-center text-gray-500 mt-5 hover:underline"
             >
               Continue Shopping
             </Link>

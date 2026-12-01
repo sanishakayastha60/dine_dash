@@ -1,6 +1,6 @@
 "use client";
 
-import { useCart } from "@/context/CardContext";
+import { useCart, OrderType } from "@/context/CardContext";
 import { useState } from "react";
 
 type Props = {
@@ -10,6 +10,9 @@ type Props = {
   price: number;
   imageUrl: string | null;
   restaurantName: string;
+  businessId: string;
+  allowDineIn: boolean;
+  allowPickup: boolean;
 };
 
 export default function FoodItemCard({
@@ -19,16 +22,28 @@ export default function FoodItemCard({
   price,
   imageUrl,
   restaurantName,
+  businessId,
+  allowDineIn,
+  allowPickup,
 }: Props) {
-  const { cart, addToCart, updateQuantity } = useCart();
+  const { cart, addToCart, updateQuantity, orderTypes, setOrderType } =
+    useCart();
 
   const [processing, setProcessing] = useState(false);
+  const [showOrderModal, setShowOrderModal] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [addedOrderType, setAddedOrderType] = useState<OrderType | null>(null);
+
   const cartItem = cart.find((item) => item.menuItemId === id);
   const quantity = cartItem?.quantity ?? 0;
-  const handleAdd = async () => {
+  const currentOrderType = orderTypes[businessId];
+  const addItem = async (type: OrderType) => {
     try {
       setProcessing(true);
-      await addToCart(id);
+      await addToCart(id, type);
+      setAddedOrderType(type);
+      setSuccess(true);
+      setShowOrderModal(false);
     } catch (error) {
       alert(error instanceof Error ? error.message : "Something went wrong");
     } finally {
@@ -36,6 +51,32 @@ export default function FoodItemCard({
     }
   };
 
+  const handleSelectOrderType = async (type: OrderType) => {
+    setOrderType(businessId, type);
+    await addItem(type);
+  };
+  const handleAdd = async () => {
+    if (!allowDineIn && !allowPickup) {
+      alert("This restaurant is currently not accepting orders.");
+      return;
+    }
+
+    if (allowDineIn && !allowPickup) {
+      await handleSelectOrderType("DINE_IN");
+      return;
+    }
+
+    if (!allowDineIn && allowPickup) {
+      await handleSelectOrderType("PICKUP");
+      return;
+    }
+    if (currentOrderType) {
+      await addItem(currentOrderType);
+      return;
+    }
+
+    setShowOrderModal(true);
+  };
   const handleQuantity = async (newQuantity: number) => {
     try {
       setProcessing(true);
@@ -101,6 +142,79 @@ export default function FoodItemCard({
           )}
         </div>
       </div>
+
+      {/* Order Type Modal */}
+      {showOrderModal && (
+        <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-2">
+              How would you like to order?
+            </h2>
+
+            <p className="text-gray-500 text-sm mb-4">{restaurantName}</p>
+
+            <div className="grid grid-cols-2 gap-3">
+              {allowDineIn && (
+                <button
+                  disabled={processing}
+                  onClick={() => handleSelectOrderType("DINE_IN")}
+                  className="border-2 rounded-xl p-4 hover:border-red-500 disabled:opacity-50"
+                >
+                  <div className="text-3xl">🍽️</div>
+                  <h3 className="font-bold mt-2">Dine In</h3>
+                  <p className="text-xs text-gray-500">Eat at the restaurant</p>
+                </button>
+              )}
+
+              {allowPickup && (
+                <button
+                  disabled={processing}
+                  onClick={() => handleSelectOrderType("PICKUP")}
+                  className="border-2 rounded-xl p-4 hover:border-red-500 disabled:opacity-50"
+                >
+                  <div className="text-3xl">🛍️</div>
+                  <h3 className="font-bold mt-2">Pickup</h3>
+                  <p className="text-xs text-gray-500">Collect your food</p>
+                </button>
+              )}
+            </div>
+
+            <button
+              onClick={() => setShowOrderModal(false)}
+              className="w-full mt-4 text-gray-500"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Success Modal */}
+      {success && (
+        <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-sm text-center">
+            <div className="text-green-500 text-4xl">✓</div>
+
+            <h2 className="text-xl font-bold mt-2">Added to Cart!</h2>
+
+            <p className="text-gray-500 mt-2">{name} added successfully.</p>
+
+            <p className="text-sm mt-2">
+              Order Type:{" "}
+              <strong>
+                {addedOrderType === "DINE_IN" ? "Dine In" : "Pickup"}
+              </strong>
+            </p>
+
+            <button
+              onClick={() => setSuccess(false)}
+              className="mt-5 w-full bg-red-500 text-white py-3 rounded-xl"
+            >
+              Continue Shopping
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

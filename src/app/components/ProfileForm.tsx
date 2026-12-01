@@ -24,6 +24,8 @@ export default function ProfileForm() {
   const [form, setForm] = useState(initialForm);
   const [coverImageUrl, setCoverImageUrl] = useState("");
   const [logoImageUrl, setLogoImageUrl] = useState("");
+  const [allowDineIn, setAllowDineIn] = useState(false);
+  const [allowPickup, setAllowPickup] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -46,7 +48,8 @@ export default function ProfileForm() {
             description: business.description || "",
             special: business.specialNotice || "",
           });
-
+          setAllowDineIn(business.allowDineIn);
+          setAllowPickup(business.allowPickup);
           setCoverImageUrl(business.coverUrl || "");
           setLogoImageUrl(business.logoUrl || "");
         } else {
@@ -76,10 +79,16 @@ export default function ProfileForm() {
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!allowDineIn && !allowPickup) {
+      setError("Please select at least one ordering option.");
+      return;
+    }
     setError("");
     setMessage("");
 
     const formData = new FormData(e.currentTarget);
+    formData.set("allowDineIn", String(allowDineIn));
+    formData.set("allowPickup", String(allowPickup));
 
     startTransition(async () => {
       const result = await updateBusinessInfo(formData);
@@ -199,6 +208,50 @@ export default function ProfileForm() {
             onChange={handleChange}
             className={fieldClass}
           />
+        </div>
+        <div className="flex flex-col gap-3 md:col-span-2">
+          <label className={labelClass}>ORDERING OPTIONS</label>
+
+          <p className="text-sm text-gray-600">
+            Select how customers can receive their orders. At least one option
+            must be enabled.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-4">
+            {/* Dine In */}
+            <label className="flex items-center gap-3 p-4 rounded-lg border-2 border-[#872408] bg-[#dcd8cc] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allowDineIn}
+                onChange={(e) => setAllowDineIn(e.target.checked)}
+                className="w-5 h-5 accent-[#872408]"
+              />
+
+              <div>
+                <p className="font-semibold text-[#000033]">Allow Dine-in</p>
+                <p className="text-xs text-gray-600">
+                  Customers can eat at your restaurant.
+                </p>
+              </div>
+            </label>
+
+            {/* Pickup */}
+            <label className="flex items-center gap-3 p-4 rounded-lg border-2 border-[#872408] bg-[#dcd8cc] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allowPickup}
+                onChange={(e) => setAllowPickup(e.target.checked)}
+                className="w-5 h-5 accent-[#872408]"
+              />
+
+              <div>
+                <p className="font-semibold text-[#000033]">Allow Pickup</p>
+                <p className="text-xs text-gray-600">
+                  Customers can collect their orders.
+                </p>
+              </div>
+            </label>
+          </div>
         </div>
 
         <div className="flex flex-col gap-1">

@@ -180,6 +180,8 @@ export async function getLandingPageMenuItems() {
           select: {
             id: true,
             name: true,
+            allowDineIn: true,
+            allowPickup: true,
           },
         },
       },

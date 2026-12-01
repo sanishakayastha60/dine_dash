@@ -22,6 +22,11 @@ export async function GET() {
             },
           },
         },
+        businesses: {
+          include: {
+            business: true,
+          },
+        },
       },
     });
 
@@ -48,14 +53,15 @@ export async function POST(request: Request) {
 
     const body = await request.json();
 
-    const { menuItemId, quantity = 1 } = body;
+    const { menuItemId, quantity = 1, fulfillmentType } = body;
 
     if (
       typeof menuItemId !== "string" ||
       !menuItemId.trim() ||
       !Number.isInteger(quantity) ||
       quantity < 1 ||
-      quantity > 99
+      quantity > 99 ||
+      !["DINE_IN", "PICKUP"].includes(fulfillmentType)
     ) {
       return NextResponse.json(
         { message: "Invalid menu item or quantity" },
@@ -68,6 +74,13 @@ export async function POST(request: Request) {
       select: {
         id: true,
         isAvailable: true,
+        businessId: true,
+        business: {
+          select: {
+            allowDineIn: true,
+            allowPickup: true,
+          },
+        },
       },
     });
 
@@ -85,12 +98,41 @@ export async function POST(request: Request) {
       );
     }
 
+    if (fulfillmentType === "DINE_IN" && !menuItem.business.allowDineIn) {
+      return NextResponse.json(
+        { message: "Dine In is not supported by this restaurant" },
+        { status: 400 },
+      );
+    }
+
+    if (fulfillmentType === "PICKUP" && !menuItem.business.allowPickup) {
+      return NextResponse.json(
+        { message: "Pickup is not supported by this restaurant" },
+        { status: 400 },
+      );
+    }
     const result = await prisma.$transaction(async (tx) => {
       const cart = await tx.cart.upsert({
         where: { userId: user.id },
         create: { userId: user.id },
         update: {},
       });
+
+      const existingPreference = await tx.cartBusiness.findUnique({
+        where: {
+          cartId_businessId: {
+            cartId: cart.id,
+            businessId: menuItem.businessId,
+          },
+        },
+      });
+
+      if (
+        existingPreference &&
+        existingPreference.fulfillmentType !== fulfillmentType
+      ) {
+        throw new Error("ORDER_TYPE_MISMATCH");
+      }
 
       const existingItem = await tx.cartItem.findUnique({
         where: {
@@ -108,6 +150,21 @@ export async function POST(request: Request) {
         throw new Error("MAX_QUANTITY_EXCEEDED");
       }
 
+      await tx.cartBusiness.upsert({
+        where: {
+          cartId_businessId: {
+            cartId: cart.id,
+            businessId: menuItem.businessId,
+          },
+        },
+        create: {
+          cartId: cart.id,
+          businessId: menuItem.businessId,
+          fulfillmentType,
+        },
+        update: {},
+      });
+
       return tx.cartItem.upsert({
         where: {
           cartId_menuItemId: {
@@ -121,9 +178,7 @@ export async function POST(request: Request) {
           quantity,
         },
         update: {
-          quantity: {
-            increment: quantity,
-          },
+          quantity: { increment: quantity },
         },
         include: {
           menuItem: {
@@ -143,11 +198,22 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    if (error instanceof Error && error.message === "MAX_QUANTITY_EXCEEDED") {
-      return NextResponse.json(
-        { message: "Maximum quantity is 99" },
-        { status: 400 },
-      );
+    if (error instanceof Error) {
+      if (error.message === "MAX_QUANTITY_EXCEEDED") {
+        return NextResponse.json(
+          { message: "Maximum quantity is 99" },
+          { status: 400 },
+        );
+      }
+      if (error.message === "ORDER_TYPE_MISMATCH") {
+        return NextResponse.json(
+          {
+            message:
+              "You have already selected a different ordering type for this restaurant.",
+          },
+          { status: 409 },
+        );
+      }
     }
 
     console.error("ADD TO CART ERROR:", error);
@@ -228,8 +294,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { menuItemId } = body;
+    const { menuItemId } = await request.json();
 
     if (typeof menuItemId !== "string" || !menuItemId.trim()) {
       return NextResponse.json(
@@ -247,24 +312,64 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ message: "Cart not found" }, { status: 404 });
     }
 
-    const result = await prisma.cartItem.deleteMany({
-      where: {
-        cartId: cart.id,
-        menuItemId,
-      },
+    await prisma.$transaction(async (tx) => {
+      const item = await tx.cartItem.findUnique({
+        where: {
+          cartId_menuItemId: {
+            cartId: cart.id,
+            menuItemId,
+          },
+        },
+        select: {
+          menuItem: {
+            select: { businessId: true },
+          },
+        },
+      });
+
+      if (!item) {
+        throw new Error("CART_ITEM_NOT_FOUND");
+      }
+
+      await tx.cartItem.delete({
+        where: {
+          cartId_menuItemId: {
+            cartId: cart.id,
+            menuItemId,
+          },
+        },
+      });
+
+      const remainingItems = await tx.cartItem.count({
+        where: {
+          cartId: cart.id,
+          menuItem: {
+            businessId: item.menuItem.businessId,
+          },
+        },
+      });
+
+      if (remainingItems === 0) {
+        await tx.cartBusiness.deleteMany({
+          where: {
+            cartId: cart.id,
+            businessId: item.menuItem.businessId,
+          },
+        });
+      }
     });
 
-    if (result.count === 0) {
+    return NextResponse.json({
+      message: "Item removed from cart",
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "CART_ITEM_NOT_FOUND") {
       return NextResponse.json(
         { message: "Cart item not found" },
         { status: 404 },
       );
     }
 
-    return NextResponse.json({
-      message: "Item removed from cart",
-    });
-  } catch (error) {
     console.error("REMOVE CART ITEM ERROR:", error);
 
     return NextResponse.json(
