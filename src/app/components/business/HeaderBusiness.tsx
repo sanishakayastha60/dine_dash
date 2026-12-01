@@ -1,19 +1,9 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Bell, ChevronDown, LogOut, Settings, User, Store } from "lucide-react";
 
-import {
-  Search,
-  Bell,
-  ChevronDown,
-  LogOut,
-  Settings,
-  User,
-  Store,
-} from "lucide-react";
-
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -22,12 +12,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 import { signOut } from "next-auth/react";
+import SearchBar from "../search/SearchAccessible";
 
 interface BusinessHeaderProps {
   businessName: string;
@@ -44,8 +34,15 @@ export default function BusinessHeader({
 }: BusinessHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [search, setSearch] = useState("");
+  const today = new Date();
+  const formattedDate = today.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   const pageName =
     pathname
@@ -66,35 +63,13 @@ export default function BusinessHeader({
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-white">
       <div className="flex h-[76px] items-center justify-between gap-4 px-5 md:px-8">
-        {/* Page title */}
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-gray-900">
-            {pageName}
+            {formattedDate}
           </h1>
-
-          <p className="hidden text-xs text-gray-500 sm:block">
-            Manage your {businessName} business
-          </p>
         </div>
-
-        {/* Right actions */}
         <div className="flex items-center gap-3">
-          {/* Search */}
-          <form
-            onSubmit={handleSearch}
-            className="relative hidden w-56 md:block lg:w-72"
-          >
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-
-            <Input
-              placeholder="Search anything..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-10 border-gray-200 bg-gray-50 pl-10 focus-visible:bg-white"
-            />
-          </form>
-
-          {/* Notifications */}
+          <SearchBar />
           <Button
             variant="outline"
             size="icon"
@@ -103,80 +78,91 @@ export default function BusinessHeader({
             aria-label="Notifications"
           >
             <Bell className="h-[18px] w-[18px]" />
-
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
           </Button>
+          <div>
+            {menuOpen && (
+              <div
+                className="fixed inset-0 z-40 bg-black/10 backdrop-blur-[3px]"
+                onClick={() => setMenuOpen(false)}
+              />
+            )}
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger className="flex h-11 items-center gap-2 rounded-lg px-2 outline-none hover:bg-gray-100">
+                <Avatar className="h-9 w-9">
+                  <AvatarImage src={userImage || ""} />
 
-          {/* User dropdown */}
+                  <AvatarFallback className="bg-green-100 font-semibold text-green-700">
+                    {userName
+                      .split(" ")
+                      .map((word) => word[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-11 items-center gap-2 rounded-lg px-2 outline-none hover:bg-gray-100">
-              <Avatar className="h-9 w-9">
-                <AvatarImage src={userImage || ""} />
+                <div className="hidden text-left sm:block">
+                  <p className="max-w-28 truncate text-sm font-medium">
+                    {userName}
+                  </p>
 
-                <AvatarFallback className="bg-green-100 font-semibold text-green-700">
-                  {userName
-                    .split(" ")
-                    .map((word) => word[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
+                  <p className="max-w-28 truncate text-xs text-gray-500">
+                    {businessName}
+                  </p>
+                </div>
 
-              <div className="hidden text-left sm:block">
-                <p className="max-w-28 truncate text-sm font-medium">
-                  {userName}
-                </p>
+                <ChevronDown className="hidden h-4 w-4 text-gray-400 sm:block" />
+              </DropdownMenuTrigger>
 
-                <p className="max-w-28 truncate text-xs text-gray-500">
-                  {businessName}
-                </p>
-              </div>
-
-              <ChevronDown className="hidden h-4 w-4 text-gray-400 sm:block" />
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent align="end" className="w-60">
-              <div className="px-2 py-2">
-                <p className="text-sm font-medium">{userName}</p>
-                <p className="truncate text-xs text-gray-500">{userEmail}</p>
-              </div>
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem
-                onClick={() => router.push("/business/profile")}
+              <DropdownMenuContent
+                align="end"
+                className="w-60 p-2 flex flex-col"
               >
-                <Store className="mr-2 h-4 w-4" />
-                Business Profile
-              </DropdownMenuItem>
+                <div className="px-2 py-2">
+                  <p className="text-sm font-medium italic tracking-tight text-center">
+                    {userName}
+                  </p>
+                  <p className="truncate text-xs text-gray-500">{userEmail}</p>
+                </div>
 
-              <DropdownMenuItem
-                onClick={() => router.push("/business/account")}
-              >
-                <User className="mr-2 h-4 w-4" />
-                My Account
-              </DropdownMenuItem>
+                <DropdownMenuSeparator />
 
-              <DropdownMenuItem
-                onClick={() => router.push("/business/settings")}
-              >
-                <Settings className="mr-2 h-4 w-4" />
-                Settings
-              </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => router.push("/business/profile")}
+                  className="p-2 hover:bg-gray-100 hover:shadow-sm shadow-green-500/20"
+                >
+                  <Store className="mr-2 h-4 w-4" />
+                  Business Profile
+                </DropdownMenuItem>
 
-              <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => router.push("/business/account")}
+                  className="p-2 hover:bg-gray-100 hover:shadow-sm shadow-green-500/20"
+                >
+                  <User className="mr-2 h-4 w-4" />
+                  My Account
+                </DropdownMenuItem>
 
-              <DropdownMenuItem
-                className="text-red-600"
-                onClick={() => signOut({ callbackUrl: "/login" })}
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Sign Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuItem
+                  onClick={() => router.push("/business/settings")}
+                  className="p-2 hover:bg-gray-100 hover:shadow-sm shadow-green-500/20"
+                >
+                  <Settings className="mr-2 h-4 w-4" />
+                  Settings
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem
+                  className="text-red-600 hover:font-bold"
+                  onClick={() => signOut({ callbackUrl: "/login" })}
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
     </header>
