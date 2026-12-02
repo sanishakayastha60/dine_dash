@@ -77,12 +77,9 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 p-4 md:p-8">
       {/* Header */}
-      <div className="pb-4">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-gray-500">Overview of your business today</p>
-      </div>
+
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statsCards.map((card) => (

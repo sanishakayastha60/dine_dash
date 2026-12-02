@@ -11,3 +11,352 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum BusinessType {
+  RESTAURANT
+  CLOUD_KITCHEN
+  BAKERY
+  CAFE
+  OTHER
+}
+
+enum MenuSection {
+  RECOMMENDED
+  STARTER
+  MAIN_COURSE
+  FAST_FOOD
+  BEVERAGE
+  DESSERT
+}
+
+enum Role {
+  USER
+  BUSINESS
+  SUPERADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum PaymentMethod {
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum FulfillmentType {
+  DINE_IN
+  PICKUP
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String?
+  email         String?   @unique
+  phone         String?   @unique
+  emailVerified DateTime?
+  phoneVerified DateTime?
+  password      String?
+  role          Role      @default(USER)
+
+  accounts Account[]
+  sessions Session[]
+  cart     Cart?
+  orders   Order[]
+  reservations Reservation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  businessInfo BusinessInfo?
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model BusinessInfo {
+  id             String          @id @default(uuid())
+  userId         String          @unique
+  name           String
+  description    String?
+  address        String
+  phoneNumber    String          @unique
+  businessType   BusinessType
+  specialNotice  String?
+  coverUrl       String
+  logoUrl        String
+  allowDineIn    Boolean         @default(false)
+  allowPickup    Boolean         @default(true)
+  isVerified     Boolean         @default(false)
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessOrders BusinessOrder[]
+  cartBusinesses CartBusiness[]
+  reservations Reservation[]
+  tables BusinessTable[]
+
+  menuItems  MenuItem[]
+  categories BusinessCategory[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+}
+
+model MenuItem {
+  id            String      @id @default(uuid())
+  name          String
+  description   String?
+  price         Decimal     @db.Decimal(10, 2)
+  estimatedTime Int
+  menuSection   MenuSection
+  isAvailable   Boolean     @default(true)
+
+  categoryId String
+  businessId String
+
+  imageUrl  String?
+  category  Category     @relation(fields: [categoryId], references: [id])
+  business  BusinessInfo @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  cartItems CartItem[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([businessId])
+  @@index([categoryId])
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  businesses BusinessCategory[]
+  MenuItems  MenuItem[]
+}
+
+model BusinessCategory {
+  id             String       @id @default(uuid())
+  businessInfoId String
+  categoryId     String
+  businessInfo   BusinessInfo @relation(fields: [businessInfoId], references: [id], onDelete: Cascade)
+  category       Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([businessInfoId, categoryId])
+}
+
+model Cart {
+  id         String         @id @default(uuid())
+  userId     String         @unique
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items      CartItem[]
+  businesses CartBusiness[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+}
+
+model CartItem {
+  id         String @id @default(uuid())
+  cartId     String
+  menuItemId String
+  quantity   Int    @default(1)
+
+  cart       Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem       @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, menuItemId])
+  @@index([menuItemId])
+}
+
+model CartBusiness {
+  id              String          @id @default(uuid())
+  cartId          String
+  businessId      String
+  fulfillmentType FulfillmentType
+
+  cart       Cart         @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  business   BusinessInfo @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([cartId, businessId])
+  @@index([businessId])
+}
+
+model Order {
+  id          String @id @default(uuid())
+  orderNumber String @unique
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  customerName  String
+  customerPhone String
+
+  totalAmount Decimal @db.Decimal(10, 2)
+
+  paymentMethod PaymentMethod @default(CASH)
+  paymentStatus PaymentStatus @default(PENDING)
+
+  businessOrders BusinessOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model BusinessOrder {
+  id          String  @id @default(uuid())
+  tokenNumber String? @unique
+
+  orderId         String
+  businessId      String
+  fulfillmentType FulfillmentType @default(PICKUP)
+
+  order    Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  business BusinessInfo @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  status OrderStatus @default(PENDING)
+
+  totalAmount Decimal @db.Decimal(10, 2)
+
+  items OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([orderId, businessId])
+  @@index([businessId, status, createdAt])
+}
+
+model OrderItem {
+  id String @id @default(uuid())
+
+  businessOrderId String
+
+  businessOrder BusinessOrder @relation(fields: [businessOrderId], references: [id], onDelete: Cascade)
+
+  menuItemId   String?
+  menuItemName String
+  quantity     Int
+  price        Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+
+  @@index([businessOrderId])
+}
+
+model BusinessTable {
+  id          String   @id @default(uuid())
+
+  businessId  String
+  tableNumber String
+  capacity    Int
+
+  isActive    Boolean  @default(true)
+
+  business    BusinessInfo @relation(fields: [businessId],references: [id],onDelete: Cascade)
+
+  reservations Reservation[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([businessId, tableNumber])
+  @@index([businessId, isActive])
+}
+
+
+model Reservation {
+  id          String @id @default(uuid())
+  bookingCode String @unique
+
+  businessId  String
+  customerId  String?
+  tableId     String?
+
+  customerName  String
+  customerPhone String
+  customerEmail String?
+
+  reservationDate DateTime
+  guestCount      Int
+  durationMinutes Int @default(90)
+
+  specialRequest  String?
+  businessResponse String?
+
+  status ReservationStatus @default(PENDING)
+
+  business BusinessInfo @relation(fields: [businessId],references: [id],onDelete: Restrict)
+
+  customer User? @relation(fields: [customerId],references: [id],onDelete: SetNull)
+
+  table BusinessTable? @relation(fields: [tableId],references: [id],onDelete:SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([businessId, reservationDate, status])
+  @@index([customerId])
+  @@index([tableId, reservationDate])
+}

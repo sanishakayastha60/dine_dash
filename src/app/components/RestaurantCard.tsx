@@ -8,9 +8,11 @@ type Props = {
   businessType: string;
   coverUrl: string | null;
   logoUrl: string | null;
+  allowDineIn: boolean;
 };
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function BusinessCard({
   id,
@@ -20,6 +22,7 @@ export default function BusinessCard({
   businessType,
   coverUrl,
   logoUrl,
+  allowDineIn,
 }: Props) {
   const router = useRouter();
   return (
@@ -58,7 +61,14 @@ export default function BusinessCard({
 
         {/* Address */}
         <p className="text-sm text-gray-600 line-clamp-2">{address}</p>
-
+        {allowDineIn && (
+          <Link
+            href={`/info/${id}/reserve`}
+            className="bg-red-500 text-white px-5 py-3 rounded-xl hover:bg-red-600"
+          >
+            Reserve a Table
+          </Link>
+        )}
         <div className="flex justify-between items-center mt-3">
           <button
             onClick={() => router.push(`/info/${id}`)}

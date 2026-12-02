@@ -1,8 +1,15 @@
+import Link from "next/link";
+
 import Navbar from "./components/Navbar";
 import Category from "./components/Category";
 import RestroCard from "./components/RestaurantCard";
 import FoodItemCard from "./components/FoodItemCard";
 import Footer from "./components/Footer";
+import { getLandingPageMenuItems } from "@/actions/MenuItemAction";
+import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
+import { Suspense } from "react";
+import Skeleton from "./components/Skeleton";
+import OrderTypeSelector from "./components/OrderTypeSelector";
 const categories = [
   {
     id: 1,
@@ -32,31 +39,30 @@ const categories = [
   {
     id: 6,
     name: "Keema Noodles",
-    url: "",
+    url: "/pizza.jfif",
   },
   {
     id: 7,
     name: "Tea",
-    url: "",
+    url: "/pizza.jfif",
   },
   {
     id: 8,
     name: "Sekuwa",
-    url: "",
+    url: "/pizza.jfif",
   },
   {
     id: 9,
     name: "Biryani",
-    url: "",
+    url: "/pizza.jfif",
   },
   {
     id: 10,
     name: "Desserts",
-    url: "",
+    url: "/pizza.jfif",
   },
 ];
 
-export default function Home() {
 async function MenuItemSection() {
   const result = await getLandingPageMenuItems();
   return (
@@ -66,11 +72,15 @@ async function MenuItemSection() {
           {result.menuItems.map((item) => (
             <FoodItemCard
               key={item.id}
+              id={item.id}
               name={item.name}
               description={item.description}
-              price={item.price}
+              price={Number(item.price)}
               imageUrl={item.imageUrl}
               restaurantName={item.business.name}
+              businessId={item.business.id}
+              allowDineIn={item.business.allowDineIn}
+              allowPickup={item.business.allowPickup}
             />
           ))}
         </div>
@@ -103,6 +113,7 @@ async function BusinessSection() {
           businessType={business.businessType}
           coverUrl={business.coverUrl}
           logoUrl={business.logoUrl}
+          allowDineIn={business.allowDineIn}
         />
       ))}
     </div>
@@ -111,9 +122,39 @@ async function BusinessSection() {
 
 export default async function Home() {
   return (
-    <div>
-      <main className="relative h-screen w-full bg-[url('/backgroundTable.png')] bg-cover bg-center bg-no-repeat px-8 px-16">
+    <div className="relative min-h-screen">
+      <div className="fixed top-0 left-0 w-full z-50">
         <Navbar />
+      </div>
+      <main className="relative min-h-screen w-full overflow-hidden bg-white">
+        <div
+          className="absolute inset-0 bg-[url('/backgroundTable.png')] bg-contain
+     [clip-path:polygon(100%_0%,100%_100%,100%_100%,0%_100%)]"
+        />
+        <div
+          className="absolute top-center left-center bg-blue-600
+  [clip-path:circle(40%_at_50%_50%)]"
+        />
+
+        {/* Hero Content */}
+        <div className="relative z-10 flex min-h-screen items-center px-8 md:px-16">
+          {/* Left Side */}
+          <div className="w-1/2">
+            <h1 className="text-5xl font-bold">
+              Food at your pace. Dine In or Out at your Comfort
+            </h1>
+            <OrderTypeSelector />
+          </div>
+
+          {/* Right Side */}
+          <div className="relative w-1/2">
+            <img src="/thakali_khana.png" alt="Thakali food" />
+            <img src="/momo.png" alt="Momo" />
+            <img src="/omelet.png" alt="Omelet" />
+          </div>
+        </div>
+      </main>
+      {/* <main className="relative h-screen w-full bg-[url('/backgroundTable.png')] bg-cover bg-center bg-no-repeat px-8 px-16">
         <div className="flex items-center min-h-screen">
           <div className="flex-1">
             <h1 className="text-white font-bold text-6xl">
@@ -131,7 +172,7 @@ export default async function Home() {
             <img src="/omelet.png" alt="" className="absolute" />
           </div>
         </div>
-      </main>
+      </main> */}
       <section className="pt-8 px-4 md:pt-16 md:px-8">
         <div>
           <h2 className="text-center font-bold pb-4 text-3xl">
@@ -151,19 +192,29 @@ export default async function Home() {
           </button>
         </div>
       </section>
-      <section className="pt-8 px-4 md:pt-16 md:px-8">
+      <section
+        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24"
+        id="restaurant"
+      >
         <h2 className="text-center font-bold pb-4 text-3xl">
           Explore the Restaurants
         </h2>
-        <div className="flex justify-between gap-6 flex-wrap">
-          <RestroCard />
-          <RestroCard />
-          <RestroCard />
-          <RestroCard />
+        <Suspense fallback={<Skeleton />}>
+          <BusinessSection />
+        </Suspense>
+        <div className="flex flex-col items-center mt-8">
+          <Link
+            href="/allBusiness"
+            className="bg-red-500 text-white px-6 py-2 rounded-xl hover:bg-red-600 transition"
+          >
+            View More Businesses
+          </Link>
         </div>
-        <button className="bg-red-200 rounded-xl px-4 py-2 ">View More</button>
       </section>
-      <section className="pt-8 px-4 md:pt-16 md:px-8">
+      <section
+        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24"
+        id="fooditems"
+      >
         <h2 className="text-center font-bold pb-4 text-3xl">
           Popular Food Items
         </h2>
@@ -176,14 +227,24 @@ export default async function Home() {
         >
           <MenuItemSection />
         </Suspense>
-        <button className="bg-red-200 rounded-xl px-4 py-2 ">View More</button>
+        <div className="flex flex-col items-center mt-8">
+          <Link
+            href="/allFoodItem"
+            className="bg-red-500 text-white px-6 py-2 rounded-xl hover:bg-red-600 transition"
+          >
+            View More Food Items
+          </Link>
+        </div>
       </section>
       <section className="py-8 px-4 md:py-16 md:px-8">
         <div className="w-full bg-black text-white py-8 px-4 flex flex-col justify-between items-center rounded-xl md:flex-row">
           <h2 className="font-bold text-4xl">Grow With Us.</h2>
-          <button className="bg-red-200 p-4 rounded-xl mt-4 md:mt-0">
+          <Link
+            href="/business/signup"
+            className="bg-red-200 p-4 rounded-xl mt-4 md:mt-0"
+          >
             Register Your Business
-          </button>
+          </Link>
         </div>
       </section>
       <Footer />
