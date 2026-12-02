@@ -1,5 +1,9 @@
 import { getPublicBusinessById } from "@/actions/BusinessInfoAction";
+import { getPublicMenuItemsByBusinessId } from "@/actions/MenuItemAction";
+import FoodItemCard from "@/app/components/FoodItemCard";
+import BusinessPageSkeleton from "@/app/components/BusinessPageSkeleton";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -9,7 +13,7 @@ type Props = {
   }>;
 };
 
-export default async function BusinessDetailsPage({ params }: Props) {
+async function BusinessDetailsContent({ params }: Props) {
   const { id } = await params;
 
   const result = await getPublicBusinessById(id);
@@ -19,6 +23,8 @@ export default async function BusinessDetailsPage({ params }: Props) {
   }
 
   const business = result.business;
+  const menuItemsResult = await getPublicMenuItemsByBusinessId(id);
+  const menuItems = menuItemsResult.menuItems;
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -109,7 +115,54 @@ export default async function BusinessDetailsPage({ params }: Props) {
             </div>
           </div>
         </div>
+        {/* Business Menu */}
+        <div className="mt-10 mb-12">
+          <h2 className="text-2xl font-bold mb-6">Our Menu</h2>
+
+          {menuItems.length === 0 ? (
+            <div className="bg-white rounded-xl p-8 text-center">
+              <p className="text-gray-500">
+                No menu items available at the moment.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-6">
+              {menuItems.map((item) => (
+                <FoodItemCard
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  description={item.description}
+                  price={Number(item.price)}
+                  imageUrl={item.imageUrl}
+                  restaurantName={business.name}
+                  businessId={business.id}
+                  allowDineIn={business.allowDineIn}
+                  allowPickup={business.allowPickup}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Back Button */}
+        <div className="py-8">
+          <Link
+            href="/"
+            className="bg-red-200 hover:bg-red-300 px-5 py-2 rounded-xl inline-block"
+          >
+            ← Back to Home
+          </Link>
+        </div>
       </div>
     </main>
+  );
+}
+
+export default function BusinessDetailsPage({ params }: Props) {
+  return (
+    <Suspense fallback={<BusinessPageSkeleton />}>
+      <BusinessDetailsContent params={params} />
+    </Suspense>
   );
 }
