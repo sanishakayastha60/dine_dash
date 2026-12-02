@@ -1,19 +1,46 @@
-import ReservationList from "@/app/components/business/ReservationList";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import BusinessReservationsClient from "@/app/components/business/BusinessReservationsClient";
 
-export default function BusinessReservationsPage() {
+export default async function BusinessReservationsPage() {
+  const session = await getServerSession(authOptions);
+
+  let businessId = "";
+  let allowDineIn = false;
+  let tables: { id: string; tableNumber: string; capacity: number }[] = [];
+
+  if (session?.user?.id) {
+    // <-- Place it right here inside BusinessReservationsPage
+    const business = await prisma.businessInfo.findFirst({
+      where: { userId: session.user.id },
+      select: {
+        id: true,
+        allowDineIn: true,
+        tables: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            tableNumber: true,
+            capacity: true,
+          },
+          orderBy: { tableNumber: "asc" },
+        },
+      },
+    });
+
+    if (business) {
+      businessId = business.id;
+      allowDineIn = business.allowDineIn;
+      tables = business.tables;
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Reservation Management</h1>
-
-          <p className="text-gray-500 mt-2">
-            Manage your restaurant bookings and allocate tables.
-          </p>
-        </div>
-
-        <ReservationList />
-      </div>
-    </div>
+    <BusinessReservationsClient
+      businessId={businessId}
+      allowDineIn={allowDineIn}
+      tables={tables}
+    />
   );
 }
