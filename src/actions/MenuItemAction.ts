@@ -250,3 +250,29 @@ export async function getAllPublicMenuItems() {
     };
   }
 }
+
+export async function getPublicMenuItemsByBusinessId(businessId: string) {
+  try {
+    const menuItems = await prisma.menuItem.findMany({
+      where: {
+        businessId: businessId,
+        isAvailable: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    return {
+      success: true,
+      menuItems,
+    };
+  } catch (error) {
+    console.error("Error fetching business menu items:", error);
+
+    return {
+      success: false,
+      menuItems: [],
+    };
+  }
+}
