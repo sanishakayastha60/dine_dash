@@ -161,6 +161,7 @@ export async function getLandingPageMenuItems() {
   try {
     const menuItems = await prisma.menuItem.findMany({
       where: {
+        isAvailable: true,
         business: {
           isVerified: true,
         },
@@ -273,6 +274,72 @@ export async function getPublicMenuItemsByBusinessId(businessId: string) {
     return {
       success: false,
       menuItems: [],
+    };
+  }
+}
+
+export async function toggleMenuItemAvailability(
+  menuItemId: string,
+  isAvailable: boolean,
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        message: "Unauthorized. Please sign in.",
+      };
+    }
+
+    if (!menuItemId?.trim() || typeof isAvailable !== "boolean") {
+      return {
+        success: false,
+        message: "Invalid menu item update request.",
+      };
+    }
+
+    // Confirm the menu item belongs to the signed-in user's business
+    // Adjust `userId` if BusinessInfo uses another owner field
+    const existingItem = await prisma.menuItem.findFirst({
+      where: {
+        id: menuItemId,
+        business: {
+          userId: session.user.id,
+        },
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!existingItem) {
+      return {
+        success: false,
+        message: "Menu item not found or access denied.",
+      };
+    }
+
+    const updated = await prisma.menuItem.update({
+      where: { id: menuItemId },
+      data: { isAvailable },
+      select: {
+        id: true,
+        isAvailable: true,
+      },
+    });
+
+    // Adjust path to match your business menu management route
+    revalidatePath("/business/menu");
+
+    return {
+      success: true,
+      isAvailable: updated.isAvailable,
+    };
+  } catch (error) {
+    console.error("Toggle menu item availability error:", error);
+    return {
+      success: false,
+      message: "Failed to update item availability.",
     };
   }
 }
