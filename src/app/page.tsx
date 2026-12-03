@@ -10,6 +10,9 @@ import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
 import { Suspense } from "react";
 import Skeleton from "./components/Skeleton";
 import OrderTypeSelector from "./components/OrderTypeSelector";
+
+import Hero from "./components/Hero";
+
 const categories = [
   {
     id: 1,
@@ -124,55 +127,13 @@ export default async function Home() {
   return (
     <div className="relative min-h-screen">
       <div className="fixed top-0 left-0 w-full z-50">
-        <NavbarWrapper />
+        <Suspense fallback={<div className="h-20 bg-white" />}>
+          <NavbarWrapper />
+        </Suspense>
       </div>
       <main className="relative min-h-screen w-full overflow-hidden bg-white">
-        <div
-          className="absolute inset-0 bg-[url('/backgroundTable.png')] bg-contain
-     [clip-path:polygon(100%_0%,100%_100%,100%_100%,0%_100%)]"
-        />
-        <div
-          className="absolute top-center left-center bg-blue-600
-  [clip-path:circle(40%_at_50%_50%)]"
-        />
-
-        {/* Hero Content */}
-        <div className="relative z-10 flex min-h-screen items-center px-8 md:px-16">
-          {/* Left Side */}
-          <div className="w-1/2">
-            <h1 className="text-5xl font-bold">
-              Food at your pace. Dine In or Out at your Comfort
-            </h1>
-            <OrderTypeSelector />
-          </div>
-
-          {/* Right Side */}
-          <div className="relative w-1/2">
-            <img src="/thakali_khana.png" alt="Thakali food" />
-            <img src="/momo.png" alt="Momo" />
-            <img src="/omelet.png" alt="Omelet" />
-          </div>
-        </div>
+        <Hero />
       </main>
-      {/* <main className="relative h-screen w-full bg-[url('/backgroundTable.png')] bg-cover bg-center bg-no-repeat px-8 px-16">
-        <div className="flex items-center min-h-screen">
-          <div className="flex-1">
-            <h1 className="text-white font-bold text-6xl">
-              Food at your pace.Dine In or Out at your Comfort
-            </h1>
-            <input
-              type="text"
-              placeholder="Search Food or Restaurant"
-              className="bg-white py-4 px-4 rounded-xl"
-            />
-          </div>
-          <div className="relative flex-1">
-            <img src="thakali_khana.png" alt="" className="absolute" />
-            <img src="/momo.png" alt="" className="absolute" />
-            <img src="/omelet.png" alt="" className="absolute" />
-          </div>
-        </div>
-      </main> */}
       <section className="pt-8 px-4 md:pt-16 md:px-8">
         <div>
           <h2 className="text-center font-bold pb-4 text-3xl">
