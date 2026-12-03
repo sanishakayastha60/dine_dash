@@ -19,6 +19,7 @@ model User {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   accounts      Account[]
+  customerNotification CustomerNotification[]
   businessInfo  BusinessInfo?
   cart          Cart?
   order         Order[]
@@ -213,6 +214,7 @@ model Order {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime @updatedAt
   businessOrder BusinessOrder[]
+  customerNotification CustomerNotification[]
   user          User            @relation(fields: [userId], references: [id])
 
   @@index([userId])
@@ -270,6 +272,25 @@ model Notification {
 
   @@index([businessId, isRead, createdAt])
 }
+
+model CustomerNotification {
+  id        String                   @id @default(uuid())
+  userId    String
+  orderId   String?
+  type      CustomerNotificationType
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean                  @default(false)
+  createdAt DateTime                 @default(now())
+
+  user      User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order     Order?                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@index([orderId])
+}
+
 
 enum BusinessType {
   RESTAURANT
@@ -332,5 +353,14 @@ enum NotificationType {
   NEW_ORDER
   NEW_RESERVATION
   RESERVATION_CANCELLED
+  ORDER_CANCELLED
+}
+
+enum CustomerNotificationType {
+  ORDER_ACCEPTED
+  ORDER_REJECTED
+  ORDER_PREPARING
+  ORDER_READY
+  ORDER_COMPLETED
   ORDER_CANCELLED
 }

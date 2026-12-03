@@ -5,6 +5,12 @@ import Link from "next/link";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
+import { Bell, CheckCheck, CalendarDays } from "lucide-react";
+import {
+  getCustomerNotificationData,
+  markCustomerNotificationAsRead,
+  markAllCustomerNotificationsAsRead,
+} from "@/actions/CustomerNotificationAction";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -19,6 +25,14 @@ export default function Navbar() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [isCustomer, setIsCustomer] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+
+  const [notifications, setNotifications] = useState<
+    Awaited<ReturnType<typeof getCustomerNotificationData>>["notifications"]
+  >([]);
 
   useEffect(() => {
     const handleClickOutside = (event: PointerEvent) => {
@@ -33,10 +47,66 @@ export default function Navbar() {
       document.removeEventListener("pointerdown", handleClickOutside);
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+
+    const fetchNotifications = async () => {
+      try {
+        const data = await getCustomerNotificationData();
+
+        if (!active) return;
+
+        setIsCustomer(data.isCustomer);
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount);
+      } catch (error) {
+        console.error("FETCH CUSTOMER NOTIFICATIONS:", error);
+      }
+    };
+
+    fetchNotifications();
+
+    const interval = setInterval(fetchNotifications, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   const closeMenus = () => {
     setIsMenuOpen(false);
     setIsOpen(false);
+  };
+  const handleNotificationClick = async (id: string) => {
+    const result = await markCustomerNotificationAsRead(id);
+
+    if (result.success) {
+      setNotifications((previous) =>
+        previous.map((notification) =>
+          notification.id === id
+            ? { ...notification, isRead: true }
+            : notification,
+        ),
+      );
+
+      setUnreadCount((previous) => Math.max(0, previous - 1));
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    const result = await markAllCustomerNotificationsAsRead();
+
+    if (result.success) {
+      setNotifications((previous) =>
+        previous.map((notification) => ({
+          ...notification,
+          isRead: true,
+        })),
+      );
+
+      setUnreadCount(0);
+    }
   };
 
   return (
@@ -136,6 +206,22 @@ export default function Navbar() {
                       </Link>
                     ))}
                     <div>
+                      {isCustomer && (
+                        <button
+                          type="button"
+                          onClick={() => setNotificationsOpen((prev) => !prev)}
+                          className="relative flex h-10 w-10 items-center justify-center border border-gray-200 text-[#292D23] hover:border-[#788653] hover:text-[#788653]"
+                          aria-label={`Notifications (${unreadCount} unread)`}
+                        >
+                          <Bell size={21} />
+
+                          {unreadCount > 0 && (
+                            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                              {unreadCount > 99 ? "99+" : unreadCount}
+                            </span>
+                          )}
+                        </button>
+                      )}
                       <Link
                         href="/login"
                         className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
@@ -198,6 +284,23 @@ export default function Navbar() {
                 </Link>
               ))}
             </div>
+            {isCustomer && (
+              <button
+                onClick={() => {
+                  setNotificationsOpen(true);
+                  setIsOpen(false);
+                }}
+                className="mx-4 flex w-[calc(100%-2rem)] items-center gap-3 border-b px-3 py-3 text-[#292D23]"
+              >
+                <Bell size={20} />
+                Notifications
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             <Link
               href="/signin"
@@ -208,6 +311,118 @@ export default function Navbar() {
           </div>
         )}
       </div>
+      {notificationsOpen && (
+        <>
+          {/* Background overlay */}
+          <div
+            className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-[2px]"
+            onClick={() => setNotificationsOpen(false)}
+          />
+
+          {/* Notification popup */}
+          <div className="fixed right-4 top-24 z-[70] w-[380px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b p-4">
+              <div>
+                <h3 className="font-semibold text-gray-900">Notifications</h3>
+
+                <p className="text-xs text-gray-500">
+                  {unreadCount} unread notifications
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {unreadCount > 0 && (
+                  <button
+                    onClick={handleMarkAllRead}
+                    className="text-xs font-medium text-[#788653]"
+                  >
+                    <CheckCheck className="mr-1 inline h-4 w-4" />
+                    Mark all read
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setNotificationsOpen(false)}
+                  className="text-gray-500 hover:text-gray-900"
+                  aria-label="Close notifications"
+                >
+                  <CloseIcon fontSize="small" />
+                </button>
+              </div>
+            </div>
+
+            {/* Notification list */}
+            <div className="max-h-[420px] overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="py-12 text-center">
+                  <Bell className="mx-auto mb-3 h-9 w-9 text-gray-300" />
+
+                  <p className="text-sm font-medium text-gray-600">
+                    No notifications yet
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-400">
+                    Your order updates will appear here.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((notification) => (
+                  <div
+                    key={notification.id}
+                    className={`flex gap-3 border-b p-4 ${
+                      !notification.isRead ? "bg-[#F4F6EF]" : "bg-white"
+                    }`}
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9EDDF]">
+                      <CalendarDays className="h-5 w-5 text-[#788653]" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900">
+                        {notification.title}
+                      </p>
+
+                      <p className="mt-1 text-xs leading-relaxed text-gray-600">
+                        {notification.message}
+                      </p>
+
+                      <p className="mt-2 text-[11px] text-gray-400">
+                        {new Date(notification.createdAt).toLocaleString()}
+                      </p>
+
+                      <div className="mt-3 flex gap-3">
+                        {!notification.isRead && (
+                          <button
+                            onClick={() =>
+                              handleNotificationClick(notification.id)
+                            }
+                            className="text-xs font-medium text-[#788653]"
+                          >
+                            Mark as read
+                          </button>
+                        )}
+
+                        <Link
+                          href={notification.link || "/orders"}
+                          onClick={() => setNotificationsOpen(false)}
+                          className="text-xs font-medium text-blue-600"
+                        >
+                          View order
+                        </Link>
+                      </div>
+                    </div>
+
+                    {!notification.isRead && (
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#788653]" />
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </nav>
   );
 }
