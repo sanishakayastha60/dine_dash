@@ -63,15 +63,15 @@ async function OrderConfirmationContent({ params }: Props) {
       userId: session.user.id,
     },
     include: {
-      businessOrders: {
+      businessOrder: {
         include: {
-          business: {
+          businessInfo: {
             select: {
               name: true,
               address: true,
             },
           },
-          items: true,
+          orderItem: true,
         },
       },
     },
@@ -81,7 +81,7 @@ async function OrderConfirmationContent({ params }: Props) {
     notFound();
   }
 
-  const hasPendingOrders = order.businessOrders.some(
+  const hasPendingOrders = order.businessOrder.some(
     (businessOrder) => businessOrder.status === "PENDING",
   );
 
@@ -122,7 +122,7 @@ async function OrderConfirmationContent({ params }: Props) {
 
       {/* Business Orders */}
       <div className="space-y-6">
-        {order.businessOrders.map((businessOrder) => (
+        {order.businessOrder.map((businessOrder) => (
           <div
             key={businessOrder.id}
             className="overflow-hidden rounded-xl border"
@@ -132,7 +132,7 @@ async function OrderConfirmationContent({ params }: Props) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold">
-                    {businessOrder.business.name}
+                    {businessOrder.businessInfo.name}
                   </h2>
 
                   <div className="mt-2">
@@ -159,7 +159,7 @@ async function OrderConfirmationContent({ params }: Props) {
               </div>
 
               <p className="mt-1 text-sm text-gray-500">
-                {businessOrder.business.address}
+                {businessOrder.businessInfo.address}
               </p>
 
               <div className="mt-3">
@@ -224,7 +224,7 @@ async function OrderConfirmationContent({ params }: Props) {
               <h3 className="mb-4 font-semibold">Ordered Items</h3>
 
               <div className="space-y-3">
-                {businessOrder.items.map((item) => (
+                {businessOrder.orderItem.map((item) => (
                   <div key={item.id} className="flex justify-between gap-3">
                     <div>
                       <p className="font-medium">{item.menuItemName}</p>

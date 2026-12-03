@@ -16,14 +16,14 @@ export default async function ReservationConfirmation({ params }: Props) {
       bookingCode,
     },
     include: {
-      business: {
+      businessInfo: {
         select: {
           name: true,
           address: true,
           phoneNumber: true,
         },
       },
-      table: {
+      businessTable: {
         select: {
           tableNumber: true,
           capacity: true,
@@ -67,7 +67,9 @@ export default async function ReservationConfirmation({ params }: Props) {
 
           <div className="flex justify-between">
             <span className="text-gray-500">Restaurant</span>
-            <span className="font-semibold">{reservation.business.name}</span>
+            <span className="font-semibold">
+              {reservation.businessInfo.name}
+            </span>
           </div>
 
           <div className="flex justify-between">
@@ -93,8 +95,8 @@ export default async function ReservationConfirmation({ params }: Props) {
           <div className="flex justify-between">
             <span className="text-gray-500">Table</span>
             <span>
-              {reservation.table
-                ? reservation.table.tableNumber
+              {reservation.businessTable
+                ? reservation.businessTable.tableNumber
                 : "Pending allocation"}
             </span>
           </div>
@@ -108,7 +110,7 @@ export default async function ReservationConfirmation({ params }: Props) {
 
           <div>
             <p className="text-gray-500 text-sm">Restaurant Address</p>
-            <p>{reservation.business.address}</p>
+            <p>{reservation.businessInfo.address}</p>
           </div>
         </div>
 

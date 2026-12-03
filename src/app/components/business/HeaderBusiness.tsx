@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { signOut } from "next-auth/react";
+import { getUnreadNotificationCount } from "@/actions/NotificationAction";
 import SearchBar from "../search/SearchAccessible";
 
 interface BusinessHeaderProps {
@@ -35,7 +36,7 @@ export default function BusinessHeader({
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-
+  const [unreadCount, setUnreadCount] = useState(0);
   const [search, setSearch] = useState("");
   const today = new Date();
   const formattedDate = today.toLocaleDateString("en-US", {
@@ -44,6 +45,22 @@ export default function BusinessHeader({
     day: "numeric",
   });
 
+  useEffect(() => {
+    let active = true;
+
+    const fetchUnread = async () => {
+      const count = await getUnreadNotificationCount();
+      if (active) setUnreadCount(count);
+    };
+
+    fetchUnread();
+    const interval = setInterval(fetchUnread, 15000); // Refresh every 15s
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [pathname]);
   const pageName =
     pathname
       .split("/")
@@ -75,9 +92,18 @@ export default function BusinessHeader({
             size="icon"
             className="relative h-10 w-10"
             onClick={() => router.push("/business/notifications")}
-            aria-label="Notifications"
+            aria-label={
+              unreadCount > 0
+                ? `Notifications (${unreadCount} unread)`
+                : "Notifications"
+            }
           >
             <Bell className="h-[18px] w-[18px]" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-semibold text-white">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
           </Button>
           <div>
             {menuOpen && (
@@ -155,7 +181,7 @@ export default function BusinessHeader({
 
                 <DropdownMenuItem
                   className="text-red-600 hover:font-bold"
-                  onClick={() => signOut({ callbackUrl: "/login" })}
+                  onClick={() => signOut({ callbackUrl: "/business/login" })}
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   Sign Out

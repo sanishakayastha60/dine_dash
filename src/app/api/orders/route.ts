@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       const cart = await tx.cart.findUnique({
         where: { userId: user.id },
         include: {
-          items: {
+          cartItem: {
             include: {
               menuItem: {
                 include: {
@@ -60,15 +60,15 @@ export async function POST(request: Request) {
               },
             },
           },
-          businesses: true,
+          cartBusiness: true,
         },
       });
 
-      if (!cart || cart.items.length === 0) {
+      if (!cart || cart.cartItem.length === 0) {
         throw new Error("CART_EMPTY");
       }
 
-      const unavailableItems = cart.items.filter(
+      const unavailableItems = cart.cartItem.filter(
         (item) => !item.menuItem.isAvailable,
       );
 
@@ -77,9 +77,9 @@ export async function POST(request: Request) {
       }
 
       // Group cart items by restaurant
-      const groupedItems = new Map<string, typeof cart.items>();
+      const groupedItems = new Map<string, typeof cart.cartItem>();
 
-      for (const item of cart.items) {
+      for (const item of cart.cartItem) {
         const businessId = item.menuItem.businessId;
 
         const existing = groupedItems.get(businessId) || [];
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
       // Create restaurant groups with fulfillment preferences
       const restaurantGroups = Array.from(groupedItems.entries()).map(
         ([businessId, items]) => {
-          const preference = cart.businesses.find(
+          const preference = cart.cartBusiness.find(
             (business) => business.businessId === businessId,
           );
 
@@ -142,7 +142,7 @@ export async function POST(request: Request) {
             fulfillmentType: restaurant.fulfillmentType,
             totalAmount: restaurant.totalAmount,
 
-            items: {
+            orderItem: {
               create: restaurant.items.map((item) => ({
                 menuItemId: item.menuItemId,
                 menuItemName: item.menuItem.name,
@@ -166,16 +166,16 @@ export async function POST(request: Request) {
       return tx.order.findUnique({
         where: { id: order.id },
         include: {
-          businessOrders: {
+          businessOrder: {
             include: {
-              business: {
+              businessInfo: {
                 select: {
                   id: true,
                   name: true,
                   address: true,
                 },
               },
-              items: true,
+              orderItem: true,
             },
           },
         },

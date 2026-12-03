@@ -43,7 +43,7 @@ export async function getBusinessReservations() {
         businessId: business.id,
       },
       include: {
-        table: {
+        businessTable: {
           select: {
             id: true,
             tableNumber: true,
@@ -141,7 +141,7 @@ export async function confirmReservation(reservationId: string) {
                 id: true,
                 tableNumber: true,
                 capacity: true,
-                reservations: {
+                reservation: {
                   where: {
                     status: "CONFIRMED",
                     reservationDate: {
@@ -161,7 +161,7 @@ export async function confirmReservation(reservationId: string) {
 
             // Find the smallest suitable available table
             const availableTable = tables.find((table) => {
-              return !table.reservations.some((existing) => {
+              return !table.reservation.some((existing) => {
                 const existingEnd = new Date(
                   existing.reservationDate.getTime() +
                     existing.durationMinutes * 60 * 1000,
@@ -185,7 +185,7 @@ export async function confirmReservation(reservationId: string) {
                 status: "CONFIRMED",
               },
               include: {
-                table: {
+                businessTable: {
                   select: {
                     tableNumber: true,
                     capacity: true,

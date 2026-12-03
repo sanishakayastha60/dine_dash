@@ -83,6 +83,7 @@ model BusinessInfo {
   businessOrder BusinessOrder[]
   businessTable BusinessTable[]
   cartBusiness  CartBusiness[]
+  notifications Notification[]
   menuItems     MenuItem[]
   reservation   Reservation[]
 }
@@ -255,6 +256,20 @@ model Reservation {
   @@index([customerId])
   @@index([tableId, reservationDate])
 }
+model Notification {
+  id         String           @id @default(uuid())
+  businessId String
+  type       NotificationType
+  title      String
+  message    String
+  link       String?          // e.g., "/business/orders" or "/business/reservations"
+  isRead     Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  business   BusinessInfo     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, isRead, createdAt])
+}
 
 enum BusinessType {
   RESTAURANT
@@ -311,4 +326,11 @@ enum ReservationStatus {
   CANCELLED
   COMPLETED
   NO_SHOW
+}
+
+enum NotificationType {
+  NEW_ORDER
+  NEW_RESERVATION
+  RESERVATION_CANCELLED
+  ORDER_CANCELLED
 }

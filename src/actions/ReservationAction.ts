@@ -234,6 +234,16 @@ export async function createReservation({
                 guestCount: true,
               },
             });
+            // Inside prisma.$transaction in createReservation (after tx.reservation.create):
+            await tx.notification.create({
+              data: {
+                businessId,
+                type: "NEW_RESERVATION",
+                title: "New Reservation",
+                message: `${name.trim()} booked a table for ${guestCount} on ${date} at ${time}.`,
+                link: "/business/reservations",
+              },
+            });
 
             return created;
           },
