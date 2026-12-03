@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import Navbar from "./components/Navbar";
+import NavbarWrapper from "./components/NavbarWrapper";
 import Category from "./components/Category";
 import RestroCard from "./components/RestaurantCard";
 import FoodItemCard from "./components/FoodItemCard";
@@ -124,7 +124,7 @@ export default async function Home() {
   return (
     <div className="relative min-h-screen">
       <div className="fixed top-0 left-0 w-full z-50">
-        <Navbar />
+        <NavbarWrapper />
       </div>
       <main className="relative min-h-screen w-full overflow-hidden bg-white">
         <div

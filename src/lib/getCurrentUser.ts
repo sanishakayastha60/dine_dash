@@ -10,6 +10,9 @@ export async function getCurrentUser() {
   return {
     id: session.user.id,
     role: session.user.role,
+    name: session.user.name,
+    email: session.user.email,
+    image: session.user.image,
   };
 }
 

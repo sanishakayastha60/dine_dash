@@ -5,12 +5,29 @@ import Link from "next/link";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
-import { Bell, CheckCheck, CalendarDays } from "lucide-react";
+import {
+  Bell,
+  CheckCheck,
+  CalendarDays,
+  UserRound,
+  LogOut,
+  ChevronDown,
+} from "lucide-react";
 import {
   getCustomerNotificationData,
   markCustomerNotificationAsRead,
   markAllCustomerNotificationsAsRead,
 } from "@/actions/CustomerNotificationAction";
+import { signOut } from "next-auth/react";
+type NavbarProps = {
+  user: {
+    id: string;
+    name: string | null | undefined;
+    email: string | null | undefined;
+    image: string | null | undefined;
+    role: "USER" | "BUSINESS" | "SUPERADMIN";
+  } | null;
+};
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -20,7 +37,7 @@ const navLinks = [
   { label: "How It Works", href: "/how-it-works" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ user }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -28,6 +45,8 @@ export default function Navbar() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [isCustomer, setIsCustomer] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
 
   const [notifications, setNotifications] = useState<
@@ -237,16 +256,97 @@ export default function Navbar() {
                 </div>
               </div>
             </div>
-            {/* Sign In */}
+            {user ? (
+              <div className="relative">
+                <button
+                  onClick={() => setProfileOpen((prev) => !prev)}
+                  className="flex items-center gap-2 rounded-full hover:bg-gray-100 p-1 transition"
+                  aria-label="Open profile menu"
+                  aria-expanded={profileOpen}
+                >
+                  {user.image ? (
+                    <img
+                      src={user.image}
+                      alt={user.name || "User"}
+                      width={42}
+                      height={42}
+                      className="rounded-full object-cover border-2 border-[#788653]"
+                    />
+                  ) : (
+                    <div className="w-[42px] h-[42px] rounded-full bg-[#788653] text-white flex items-center justify-center font-semibold">
+                      {user.name?.charAt(0).toUpperCase() || "U"}
+                    </div>
+                  )}
 
-            <Link
-              href="/login"
-              className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
-            >
-              <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
+                  <ChevronDown size={16} />
+                </button>
+                {profileOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-[80]"
+                      onClick={() => setProfileOpen(false)}
+                    />
 
-              <span className="relative z-10">Sign In</span>
-            </Link>
+                    <div className="absolute right-0 top-14 z-[90] w-72 rounded-xl border border-gray-100 bg-white p-5 shadow-xl">
+                      {/* User Information */}
+                      <div className="flex items-center gap-3 border-b pb-4">
+                        {user.image ? (
+                          <img
+                            src={user.image}
+                            alt={user.name || "User"}
+                            width={48}
+                            height={48}
+                            className="rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#788653] text-white font-semibold text-lg">
+                            {user.name?.charAt(0).toUpperCase() || "U"}
+                          </div>
+                        )}
+
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-gray-900">
+                            {user.name || "User"}
+                          </p>
+                          <p className="truncate text-sm text-gray-500">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Profile Options */}
+                      <div className="pt-3">
+                        <Link
+                          href="/profile"
+                          onClick={() => setProfileOpen(false)}
+                          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                          <UserRound size={18} />
+                          My Profile
+                        </Link>
+
+                        <button
+                          onClick={() => signOut({ callbackUrl: "/" })}
+                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
+                        >
+                          <LogOut size={18} />
+                          Logout
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
+              >
+                <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
+
+                <span className="relative z-10">Sign In</span>
+              </Link>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -302,12 +402,78 @@ export default function Navbar() {
               </button>
             )}
 
-            <Link
-              href="/signin"
-              className="block text-center bg-[#788653] text-white py-3 mx-4"
-            >
-              Sign In
-            </Link>
+            {/* Mobile User Profile */}
+            {user ? (
+              <div className="mx-4 border-t border-gray-100 pt-4">
+                {/* Avatar and Name */}
+                <button
+                  onClick={() => setMobileProfileOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between rounded-lg p-3 hover:bg-gray-50"
+                >
+                  <div className="flex items-center gap-3">
+                    {user.image ? (
+                      <img
+                        src={user.image}
+                        alt={user.name || "User"}
+                        width={45}
+                        height={45}
+                        className="rounded-full object-cover border-2 border-[#788653]"
+                      />
+                    ) : (
+                      <div className="flex h-[45px] w-[45px] items-center justify-center rounded-full bg-[#788653] text-white font-semibold">
+                        {user.name?.charAt(0).toUpperCase() || "U"}
+                      </div>
+                    )}
+
+                    <div className="text-left">
+                      <p className="font-semibold text-gray-900">
+                        {user.name || "User"}
+                      </p>
+                      <p className="text-xs text-gray-500">{user.email}</p>
+                    </div>
+                  </div>
+
+                  <ChevronDown
+                    size={20}
+                    className={`transition-transform ${
+                      mobileProfileOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {/* Expanded Profile Options */}
+                {mobileProfileOpen && (
+                  <div className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3">
+                    <Link
+                      href="/profile"
+                      onClick={() => {
+                        setMobileProfileOpen(false);
+                        setIsOpen(false);
+                      }}
+                      className="flex items-center gap-3 rounded-md px-3 py-3 text-sm text-gray-700 hover:bg-white"
+                    >
+                      <UserRound size={18} />
+                      My Profile
+                    </Link>
+
+                    <button
+                      onClick={() => signOut({ callbackUrl: "/" })}
+                      className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-sm font-medium text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut size={18} />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="block text-center bg-[#788653] text-white py-3 mx-4"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
         )}
       </div>
