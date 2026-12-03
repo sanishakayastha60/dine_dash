@@ -114,3 +114,45 @@ export async function markNotificationAsRead(notificationId: string) {
     return { success: false, message: "Something went wrong" };
   }
 }
+
+export async function markAllNotificationsAsRead() {
+  try {
+    const user = await getCurrentUser();
+
+    if (!user || user.role !== "BUSINESS") {
+      return { success: false, message: "Unauthorized" };
+    }
+
+    const business = await prisma.businessInfo.findUnique({
+      where: {
+        userId: user.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!business) {
+      return { success: false, message: "Business not found" };
+    }
+
+    await prisma.notification.updateMany({
+      where: {
+        businessId: business.id,
+        isRead: false,
+      },
+      data: {
+        isRead: true,
+      },
+    });
+
+    return { success: true, message: "All notifications marked as read" };
+  } catch (error) {
+    console.error("MARK ALL NOTIFICATIONS AS READ:", error);
+
+    return {
+      success: false,
+      message: "Something went wrong",
+    };
+  }
+}
