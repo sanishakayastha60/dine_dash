@@ -169,7 +169,7 @@ export async function createReservation({
                   id: true,
                   tableNumber: true,
                   capacity: true,
-                  reservations: {
+                  reservation: {
                     where: {
                       status: "CONFIRMED",
                       reservationDate: {
@@ -188,7 +188,7 @@ export async function createReservation({
               });
 
               const availableTable = tables.find((table) => {
-                return !table.reservations.some((existing) => {
+                return !table.reservation.some((existing) => {
                   const existingEnd = new Date(
                     existing.reservationDate.getTime() +
                       existing.durationMinutes * 60 * 1000,
@@ -394,7 +394,7 @@ export async function getAvailableTables({
         id: true,
         tableNumber: true,
         capacity: true,
-        reservations: {
+        reservation: {
           where: {
             status: "CONFIRMED",
             reservationDate: {
@@ -414,7 +414,7 @@ export async function getAvailableTables({
 
     // Remove tables that have overlapping reservations
     const availableTables = tables.filter((table) => {
-      return !table.reservations.some((reservation) => {
+      return !table.reservation.some((reservation) => {
         const existingEnd = new Date(
           reservation.reservationDate.getTime() +
             reservation.durationMinutes * 60 * 1000,
@@ -614,7 +614,7 @@ export async function createManualReservation({
                 select: {
                   id: true,
                   capacity: true,
-                  reservations: {
+                  reservation: {
                     where: {
                       status: "CONFIRMED",
                       reservationDate: {
@@ -637,7 +637,7 @@ export async function createManualReservation({
                 throw new Error("TABLE_CAPACITY_EXCEEDED");
               }
 
-              const hasConflict = table.reservations.some((existing) => {
+              const hasConflict = table.reservation.some((existing) => {
                 const existingEnd = new Date(
                   existing.reservationDate.getTime() +
                     existing.durationMinutes * 60 * 1000,
@@ -663,7 +663,7 @@ export async function createManualReservation({
                 select: {
                   id: true,
                   capacity: true,
-                  reservations: {
+                  reservation: {
                     where: {
                       status: "CONFIRMED",
                       reservationDate: {
@@ -682,7 +682,7 @@ export async function createManualReservation({
               });
 
               const availableTable = tables.find((table) => {
-                return !table.reservations.some((existing) => {
+                return !table.reservation.some((existing) => {
                   const existingEnd = new Date(
                     existing.reservationDate.getTime() +
                       existing.durationMinutes * 60 * 1000,

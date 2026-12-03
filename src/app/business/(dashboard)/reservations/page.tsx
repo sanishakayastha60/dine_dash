@@ -11,7 +11,6 @@ export default async function BusinessReservationsPage() {
   let tables: { id: string; tableNumber: string; capacity: number }[] = [];
 
   if (session?.user?.id) {
-    // <-- Place it right here inside BusinessReservationsPage
     const business = await prisma.businessInfo.findFirst({
       where: { userId: session.user.id },
       select: {
