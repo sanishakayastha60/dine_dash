@@ -237,10 +237,14 @@ export async function createReservation({
             // Inside prisma.$transaction in createReservation (after tx.reservation.create):
             await tx.notification.create({
               data: {
-                businessId,
+                businessId: business.id,
                 type: "NEW_RESERVATION",
-                title: "New Reservation",
-                message: `${name.trim()} booked a table for ${guestCount} on ${date} at ${time}.`,
+                title: request
+                  ? "New Reservation Request"
+                  : "New Reservation Confirmed",
+                message: request
+                  ? `${name.trim()} requested a reservation for ${guestCount} guests. Approval required.`
+                  : `${name.trim()} booked a table for ${guestCount} guests.`,
                 link: "/business/reservations",
               },
             });
@@ -704,7 +708,7 @@ export async function createManualReservation({
               assignedTableId = availableTable?.id ?? null;
             }
 
-            return tx.reservation.create({
+            const created = await tx.reservation.create({
               data: {
                 bookingCode: `BK-${randomBytes(16).toString("hex").toUpperCase()}`,
                 businessId,
@@ -728,6 +732,19 @@ export async function createManualReservation({
                 tableId: true,
               },
             });
+
+            // Create business notification
+            await tx.notification.create({
+              data: {
+                businessId: business.id,
+                type: "NEW_RESERVATION",
+                title: "New Manual Reservation",
+                message: `${customerName.trim()} created a reservation for ${guestCount} guests on ${date} at ${time}.`,
+                link: "/business/reservations",
+              },
+            });
+
+            return created;
           },
           {
             isolationLevel: Prisma.TransactionIsolationLevel.Serializable,

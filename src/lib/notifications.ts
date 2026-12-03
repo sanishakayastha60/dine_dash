@@ -1,28 +1,31 @@
 import { prisma } from "@/lib/prisma";
-import { NotificationType } from "@/generated/prisma/client";
 
-type CreateBusinessNotificationInput = {
+interface CreateNotificationParams {
   businessId: string;
-  type: NotificationType;
+  type:
+    | "NEW_ORDER"
+    | "NEW_RESERVATION"
+    | "RESERVATION_CANCELLED"
+    | "ORDER_CANCELLED";
   title: string;
   message: string;
   link?: string;
-};
+}
 
-export async function createBusinessNotification({
+export async function createNotification({
   businessId,
   type,
   title,
   message,
   link,
-}: CreateBusinessNotificationInput) {
-  return prisma.notification.create({
+}: CreateNotificationParams) {
+  return await prisma.notification.create({
     data: {
       businessId,
       type,
       title,
       message,
-      link: link ?? null,
+      link,
     },
   });
 }

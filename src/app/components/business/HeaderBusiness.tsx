@@ -2,7 +2,18 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Bell, ChevronDown, LogOut, Settings, User, Store } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  LogOut,
+  Settings,
+  User,
+  Store,
+  CheckCheck,
+  CalendarDays,
+  ShoppingBag,
+  X,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -17,7 +28,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { signOut } from "next-auth/react";
-import { getUnreadNotificationCount } from "@/actions/NotificationAction";
+import {
+  getUnreadNotificationCount,
+  getBusinessNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+} from "@/actions/NotificationAction";
 import SearchBar from "../search/SearchAccessible";
 
 interface BusinessHeaderProps {
@@ -37,6 +53,13 @@ export default function BusinessHeader({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  const [notifications, setNotifications] = useState<
+    Awaited<ReturnType<typeof getBusinessNotifications>>
+  >([]);
+
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
   const [search, setSearch] = useState("");
   const today = new Date();
   const formattedDate = today.toLocaleDateString("en-US", {
@@ -48,19 +71,80 @@ export default function BusinessHeader({
   useEffect(() => {
     let active = true;
 
-    const fetchUnread = async () => {
-      const count = await getUnreadNotificationCount();
-      if (active) setUnreadCount(count);
+    const refreshNotifications = async () => {
+      try {
+        const [count, data] = await Promise.all([
+          getUnreadNotificationCount(),
+          getBusinessNotifications(),
+        ]);
+
+        if (active) {
+          setUnreadCount(count);
+          setNotifications(data);
+        }
+      } catch (error) {
+        console.error("REFRESH NOTIFICATIONS:", error);
+      }
     };
 
-    fetchUnread();
-    const interval = setInterval(fetchUnread, 15000); // Refresh every 15s
+    refreshNotifications();
+
+    const interval = setInterval(refreshNotifications, 15000);
 
     return () => {
       active = false;
       clearInterval(interval);
     };
   }, [pathname]);
+  const fetchNotifications = async () => {
+    setLoadingNotifications(true);
+
+    try {
+      const [data, count] = await Promise.all([
+        getBusinessNotifications(),
+        getUnreadNotificationCount(),
+      ]);
+
+      setNotifications(data);
+      setUnreadCount(count);
+    } catch (error) {
+      console.error("FETCH NOTIFICATIONS:", error);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  };
+
+  const handleNotificationClick = async (id: string) => {
+    const result = await markNotificationAsRead(id);
+
+    if (result.success) {
+      setNotifications((previous) =>
+        previous.map((notification) =>
+          notification.id === id
+            ? { ...notification, isRead: true }
+            : notification,
+        ),
+      );
+
+      setUnreadCount((previous) => Math.max(0, previous - 1));
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    const result = await markAllNotificationsAsRead();
+
+    if (result.success) {
+      setNotifications((previous) =>
+        previous.map((notification) => ({
+          ...notification,
+          isRead: true,
+        })),
+      );
+
+      setUnreadCount(0);
+    }
+  };
+
   const pageName =
     pathname
       .split("/")
@@ -87,24 +171,159 @@ export default function BusinessHeader({
         </div>
         <div className="flex items-center gap-3">
           <SearchBar />
-          <Button
-            variant="outline"
-            size="icon"
-            className="relative h-10 w-10"
-            onClick={() => router.push("/business/notifications")}
-            aria-label={
-              unreadCount > 0
-                ? `Notifications (${unreadCount} unread)`
-                : "Notifications"
-            }
-          >
-            <Bell className="h-[18px] w-[18px]" />
-            {unreadCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-semibold text-white">
-                {unreadCount > 99 ? "99+" : unreadCount}
-              </span>
+
+          <div className="relative">
+            <Button
+              variant="outline"
+              size="icon"
+              className="relative h-10 w-10"
+              onClick={() => {
+                const open = !notificationsOpen;
+                setNotificationsOpen(open);
+
+                if (open) fetchNotifications();
+              }}
+            >
+              <Bell className="h-[18px] w-[18px]" />
+
+              {unreadCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-semibold text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </Button>
+
+            {notificationsOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setNotificationsOpen(false)}
+                />
+
+                <div className="absolute right-0 top-12 z-50 w-[360px] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border bg-white shadow-xl">
+                  {/* Header */}
+                  <div className="flex items-center justify-between border-b p-4">
+                    <div>
+                      <h3 className="font-semibold text-gray-900">
+                        Notifications
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        {unreadCount} unread
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {unreadCount > 0 && (
+                        <button
+                          onClick={handleMarkAllRead}
+                          className="text-xs font-medium text-green-600"
+                        >
+                          <CheckCheck className="mr-1 inline h-4 w-4" />
+                          Mark all read
+                        </button>
+                      )}
+
+                      <button onClick={() => setNotificationsOpen(false)}>
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Body */}
+                  <div className="max-h-[420px] overflow-y-auto">
+                    {loadingNotifications ? (
+                      <p className="py-10 text-center text-sm text-gray-500">
+                        Loading notifications...
+                      </p>
+                    ) : notifications.length === 0 ? (
+                      <div className="py-10 text-center">
+                        <Bell className="mx-auto mb-2 h-8 w-8 text-gray-300" />
+                        <p className="text-sm font-medium text-gray-600">
+                          No notifications yet
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          New orders and reservations will appear here.
+                        </p>
+                      </div>
+                    ) : (
+                      notifications.map((notification) => (
+                        <div
+                          key={notification.id}
+                          className={`flex gap-3 border-b p-4 ${
+                            !notification.isRead ? "bg-green-50" : "bg-white"
+                          }`}
+                        >
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100">
+                            {notification.type === "NEW_ORDER" ? (
+                              <ShoppingBag className="h-5 w-5 text-blue-600" />
+                            ) : (
+                              <CalendarDays className="h-5 w-5 text-green-600" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-gray-900">
+                              {notification.title}
+                            </p>
+
+                            <p className="mt-1 text-xs text-gray-600">
+                              {notification.message}
+                            </p>
+
+                            <p className="mt-2 text-[11px] text-gray-400">
+                              {new Date(
+                                notification.createdAt,
+                              ).toLocaleString()}
+                            </p>
+
+                            <div className="mt-2 flex gap-3">
+                              {!notification.isRead && (
+                                <button
+                                  onClick={() =>
+                                    handleNotificationClick(notification.id)
+                                  }
+                                  className="text-xs font-medium text-green-600"
+                                >
+                                  Mark as read
+                                </button>
+                              )}
+
+                              <button
+                                onClick={() => {
+                                  setNotificationsOpen(false);
+                                  router.push(
+                                    notification.link || "/business/orders",
+                                  );
+                                }}
+                                className="text-xs font-medium text-blue-600"
+                              >
+                                View details
+                              </button>
+                            </div>
+                          </div>
+
+                          {!notification.isRead && (
+                            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-green-600" />
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Footer */}
+                  <div className="border-t p-3 text-center">
+                    <button
+                      onClick={fetchNotifications}
+                      className="text-xs font-medium text-green-600"
+                    >
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+              </>
             )}
-          </Button>
+          </div>
+
           <div>
             {menuOpen && (
               <div

@@ -100,11 +100,33 @@ export async function PATCH(
       if (result.count !== 1) {
         throw new Error("ORDER_ALREADY_UPDATED");
       }
+      // Notify customer when restaurant accepts the order
+      if (nextStatus === "ACCEPTED") {
+        const acceptedOrder = await tx.businessOrder.findUnique({
+          where: { id },
+          include: {
+            order: true,
+          },
+        });
+
+        if (acceptedOrder) {
+          await tx.customerNotification.create({
+            data: {
+              userId: acceptedOrder.order.userId,
+              orderId: acceptedOrder.orderId,
+              type: "ORDER_ACCEPTED",
+              title: "Order Accepted!",
+              message: `Your order ${acceptedOrder.order.orderNumber} has been accepted by the restaurant.`,
+              link: "/orders",
+            },
+          });
+        }
+      }
 
       return tx.businessOrder.findUnique({
         where: { id },
         include: {
-          items: true,
+          orderItem: true,
           order: true,
         },
       });
