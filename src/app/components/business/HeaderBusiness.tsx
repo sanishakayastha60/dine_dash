@@ -49,8 +49,13 @@ export default function BusinessHeader({
     let active = true;
 
     const fetchUnread = async () => {
-      const count = await getUnreadNotificationCount();
-      if (active) setUnreadCount(count);
+      try {
+        const count = await getUnreadNotificationCount();
+
+        if (active) setUnreadCount(count);
+      } catch (error) {
+        console.error("Failed to fetch unread notifications:", error);
+      }
     };
 
     fetchUnread();

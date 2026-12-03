@@ -152,6 +152,15 @@ export async function POST(request: Request) {
             },
           },
         });
+        await tx.notification.create({
+          data: {
+            businessId: restaurant.businessId,
+            type: "NEW_ORDER",
+            title: "New Order Received",
+            message: `${customerName} placed a new order #${order.orderNumber}`,
+            link: `/business/orders`,
+          },
+        });
       }
 
       // Clear cart after successful order creation

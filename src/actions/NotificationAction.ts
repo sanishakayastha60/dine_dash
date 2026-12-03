@@ -1,73 +1,116 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getCurrentBusiness } from "@/lib/getCurrentUser";
-import { revalidatePath } from "next/cache";
+import { getCurrentUser } from "@/lib/getCurrentUser";
 
 export async function getUnreadNotificationCount() {
-  const business = await getCurrentBusiness();
-  if (!business) return 0;
+  try {
+    const user = await getCurrentUser();
 
-  return prisma.notification.count({
-    where: {
-      businessId: business.id,
-      isRead: false,
-    },
-  });
+    if (!user || user.role !== "BUSINESS") {
+      return 0;
+    }
+
+    const business = await prisma.businessInfo.findUnique({
+      where: {
+        userId: user.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!business) return 0;
+
+    const count = await prisma.notification.count({
+      where: {
+        businessId: business.id,
+        isRead: false,
+      },
+    });
+
+    return count;
+  } catch (error) {
+    console.error("GET UNREAD NOTIFICATION COUNT:", error);
+    return 0;
+  }
 }
 
 export async function getBusinessNotifications() {
-  const business = await getCurrentBusiness();
-  if (!business) {
-    return { success: false, notifications: [], unreadCount: 0 };
+  try {
+    const user = await getCurrentUser();
+
+    if (!user || user.role !== "BUSINESS") {
+      return [];
+    }
+
+    const business = await prisma.businessInfo.findUnique({
+      where: {
+        userId: user.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!business) return [];
+
+    return await prisma.notification.findMany({
+      where: {
+        businessId: business.id,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 50,
+    });
+  } catch (error) {
+    console.error("GET BUSINESS NOTIFICATIONS:", error);
+    return [];
   }
-
-  const [notifications, unreadCount] = await Promise.all([
-    prisma.notification.findMany({
-      where: { businessId: business.id },
-      orderBy: { createdAt: "desc" },
-      take: 25,
-    }),
-    prisma.notification.count({
-      where: { businessId: business.id, isRead: false },
-    }),
-  ]);
-
-  return { success: true, notifications, unreadCount };
 }
 
 export async function markNotificationAsRead(notificationId: string) {
-  const business = await getCurrentBusiness();
-  if (!business || !notificationId) {
-    return { success: false };
+  try {
+    const user = await getCurrentUser();
+
+    if (!user || user.role !== "BUSINESS") {
+      return { success: false, message: "Unauthorized" };
+    }
+
+    const business = await prisma.businessInfo.findUnique({
+      where: {
+        userId: user.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!business) {
+      return { success: false, message: "Business not found" };
+    }
+
+    const result = await prisma.notification.updateMany({
+      where: {
+        id: notificationId,
+        businessId: business.id,
+        isRead: false,
+      },
+      data: {
+        isRead: true,
+      },
+    });
+
+    return {
+      success: result.count > 0,
+      message:
+        result.count > 0
+          ? "Notification marked as read"
+          : "Notification not found or already read",
+    };
+  } catch (error) {
+    console.error("MARK NOTIFICATION AS READ:", error);
+    return { success: false, message: "Something went wrong" };
   }
-
-  await prisma.notification.updateMany({
-    where: {
-      id: notificationId,
-      businessId: business.id,
-    },
-    data: { isRead: true },
-  });
-
-  revalidatePath("/business/notifications");
-  return { success: true };
-}
-
-export async function markAllNotificationsAsRead() {
-  const business = await getCurrentBusiness();
-  if (!business) {
-    return { success: false };
-  }
-
-  await prisma.notification.updateMany({
-    where: {
-      businessId: business.id,
-      isRead: false,
-    },
-    data: { isRead: true },
-  });
-
-  revalidatePath("/business/notifications");
-  return { success: true };
 }

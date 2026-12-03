@@ -104,7 +104,7 @@ export async function PATCH(
       return tx.businessOrder.findUnique({
         where: { id },
         include: {
-          items: true,
+          orderItem: true,
           order: true,
         },
       });
