@@ -37,6 +37,10 @@ export default function LoginPage() {
           case "USER":
             router.replace("/");
             break;
+          case "BUSINESS":
+            router.replace("/business");
+
+            break;
 
           case "SUPERADMIN":
             router.replace("/admin/dashboard");

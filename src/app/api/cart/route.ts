@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/getCurrentUser";
-
+import { randomUUID } from "crypto";
+const now = new Date();
 export async function GET() {
   try {
     const user = await getCurrentUser();
@@ -13,7 +14,7 @@ export async function GET() {
     const cart = await prisma.cart.findUnique({
       where: { userId: user.id },
       include: {
-        items: {
+        cartItem: {
           include: {
             menuItem: {
               include: {
@@ -22,9 +23,9 @@ export async function GET() {
             },
           },
         },
-        businesses: {
+        cartBusiness: {
           include: {
-            business: true,
+            businessInfo: true,
           },
         },
       },
@@ -114,8 +115,14 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async (tx) => {
       const cart = await tx.cart.upsert({
         where: { userId: user.id },
-        create: { userId: user.id },
-        update: {},
+        create: {
+          id: randomUUID(),
+          userId: user.id,
+          updatedAt: now,
+        },
+        update: {
+          updatedAt: now,
+        },
       });
 
       const existingPreference = await tx.cartBusiness.findUnique({
@@ -158,11 +165,15 @@ export async function POST(request: Request) {
           },
         },
         create: {
+          id: randomUUID(),
           cartId: cart.id,
           businessId: menuItem.businessId,
           fulfillmentType,
+          updatedAt: now,
         },
-        update: {},
+        update: {
+          updatedAt: now,
+        },
       });
 
       return tx.cartItem.upsert({
@@ -173,9 +184,11 @@ export async function POST(request: Request) {
           },
         },
         create: {
+          id: randomUUID(),
           cartId: cart.id,
           menuItemId,
           quantity,
+          updatedAt: now,
         },
         update: {
           quantity: { increment: quantity },
@@ -219,7 +232,10 @@ export async function POST(request: Request) {
     console.error("ADD TO CART ERROR:", error);
 
     return NextResponse.json(
-      { message: "Failed to add item" },
+      {
+        message:
+          error instanceof Error ? error.message : "Unknown server error",
+      },
       { status: 500 },
     );
   }

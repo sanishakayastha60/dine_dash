@@ -17,7 +17,7 @@ export default async function BusinessReservationsPage() {
       select: {
         id: true,
         allowDineIn: true,
-        tables: {
+        businessTable: {
           where: { isActive: true },
           select: {
             id: true,
@@ -32,7 +32,7 @@ export default async function BusinessReservationsPage() {
     if (business) {
       businessId = business.id;
       allowDineIn = business.allowDineIn;
-      tables = business.tables;
+      tables = business.businessTable;
     }
   }
 
