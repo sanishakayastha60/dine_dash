@@ -26,7 +26,7 @@ async function BusinessLayoutContent({
   const business = await getCurrentBusiness();
 
   if (!business) {
-    redirect("/login");
+    redirect("/business/login");
   }
 
   return (
