@@ -199,17 +199,31 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-      <section className="py-8 px-4 md:py-16 md:px-8">
-        <div className="w-full bg-black text-white py-8 px-4 flex flex-col justify-between items-center rounded-xl md:flex-row">
-          <h2 className="font-bold text-4xl">Grow With Us.</h2>
+
+      <section className="px-4 py-10">
+        <div className="relative mx-auto flex w-full flex-col items-center justify-between gap-8 overflow-hidden bg-[#292D23] px-6 py-12 text-white shadow-lg md:flex-row md:px-12 md:py-14">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 bg-[#788653]/20 blur-3xl" />
+
+          <div className="relative z-10 text-center md:text-left">
+            <h2 className="font-[var(--font-syne)] text-3xl font-extrabold tracking-tight sm:text-2xl md:text-4xl">
+              Grow With Us.
+            </h2>
+
+            <p className="mt-3 max-w-lg text-sm leading-6 text-gray-300 md:text-base">
+              Bring your restaurant online, reach more customers, and grow your
+              business with us.
+            </p>
+          </div>
+
           <Link
             href="/business/signup"
-            className="bg-red-200 p-4 rounded-xl mt-4 md:mt-0"
+            className="group relative z-10 inline-flex items-center gap-3 bg-[#788653] px-7 py-4 text-sm font-bold tracking-widest text-white transition-all duration-300 hover:bg-[#91A36A] hover:shadow-lg"
           >
             Register Your Business
           </Link>
         </div>
       </section>
+
       <Footer />
     </div>
   );
