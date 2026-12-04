@@ -1,5 +1,5 @@
 import { getMenuItems } from "@/actions/MenuItemAction";
-
+import AvailabilityToggle from "./AvailabilityToggle";
 export default async function MenuList() {
   const result = await getMenuItems();
 
@@ -56,6 +56,10 @@ export default async function MenuList() {
               Rs. {item.price}
             </span>
           </div>
+          <AvailabilityToggle
+            menuItemId={item.id}
+            initialAvailable={item.isAvailable}
+          />
         </div>
       ))}
     </div>

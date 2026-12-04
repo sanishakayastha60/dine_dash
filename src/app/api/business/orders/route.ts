@@ -51,7 +51,7 @@ export async function GET() {
           },
         },
 
-        items: {
+        orderItem: {
           select: {
             id: true,
             menuItemId: true,
@@ -67,11 +67,16 @@ export async function GET() {
       },
     });
 
+    const formattedOrders = orders.map((order) => ({
+      ...order,
+      items: order.orderItem,
+    }));
+
     return NextResponse.json({
       success: true,
       business,
       totalOrders: orders.length,
-      orders,
+      orders: formattedOrders,
     });
   } catch (error) {
     console.error("GET BUSINESS ORDERS ERROR:", error);

@@ -131,7 +131,7 @@ export async function getDashboardData(businessId: string) {
         guestCount: true,
         reservationDate: true,
         status: true,
-        table: {
+        businessTable: {
           select: {
             tableNumber: true,
           },

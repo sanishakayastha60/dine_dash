@@ -1,11 +1,11 @@
 import { getDashboardData } from "@/lib/dashboard";
 import { getCurrentBusiness } from "@/lib/getCurrentUser";
 
-import StatsCard from "../components/business/dashboard/StatsCard";
-import RevenueChart from "../components/business/dashboard/RevenueChart";
-import OrdersTable from "../components/business/dashboard/OrdersTable";
-import ReservationsList from "../components/business/dashboard/ReservationsList";
-import TopPicks from "../components/business/dashboard/TopPicks";
+import StatsCard from "@/app/components/business/dashboard/StatsCard";
+import RevenueChart from "@/app/components/business/dashboard/RevenueChart";
+import OrdersTable from "@/app/components/business/dashboard/OrdersTable";
+import ReservationsList from "@/app/components/business/dashboard/ReservationsList";
+import TopPicks from "@/app/components/business/dashboard/TopPicks";
 
 import {
   ShoppingBag,

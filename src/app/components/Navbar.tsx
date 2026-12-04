@@ -5,6 +5,29 @@ import Link from "next/link";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
+import {
+  Bell,
+  CheckCheck,
+  CalendarDays,
+  UserRound,
+  LogOut,
+  ChevronDown,
+} from "lucide-react";
+import {
+  getCustomerNotificationData,
+  markCustomerNotificationAsRead,
+  markAllCustomerNotificationsAsRead,
+} from "@/actions/CustomerNotificationAction";
+import { signOut } from "next-auth/react";
+type NavbarProps = {
+  user: {
+    id: string;
+    name: string | null | undefined;
+    email: string | null | undefined;
+    image: string | null | undefined;
+    role: "USER" | "BUSINESS" | "SUPERADMIN";
+  } | null;
+};
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -14,11 +37,21 @@ const navLinks = [
   { label: "How It Works", href: "/how-it-works" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ user }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [isCustomer, setIsCustomer] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+
+  const [notifications, setNotifications] = useState<
+    Awaited<ReturnType<typeof getCustomerNotificationData>>["notifications"]
+  >([]);
 
   useEffect(() => {
     const handleClickOutside = (event: PointerEvent) => {
@@ -33,10 +66,66 @@ export default function Navbar() {
       document.removeEventListener("pointerdown", handleClickOutside);
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+
+    const fetchNotifications = async () => {
+      try {
+        const data = await getCustomerNotificationData();
+
+        if (!active) return;
+
+        setIsCustomer(data.isCustomer);
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount);
+      } catch (error) {
+        console.error("FETCH CUSTOMER NOTIFICATIONS:", error);
+      }
+    };
+
+    fetchNotifications();
+
+    const interval = setInterval(fetchNotifications, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   const closeMenus = () => {
     setIsMenuOpen(false);
     setIsOpen(false);
+  };
+  const handleNotificationClick = async (id: string) => {
+    const result = await markCustomerNotificationAsRead(id);
+
+    if (result.success) {
+      setNotifications((previous) =>
+        previous.map((notification) =>
+          notification.id === id
+            ? { ...notification, isRead: true }
+            : notification,
+        ),
+      );
+
+      setUnreadCount((previous) => Math.max(0, previous - 1));
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    const result = await markAllCustomerNotificationsAsRead();
+
+    if (result.success) {
+      setNotifications((previous) =>
+        previous.map((notification) => ({
+          ...notification,
+          isRead: true,
+        })),
+      );
+
+      setUnreadCount(0);
+    }
   };
 
   return (
@@ -136,6 +225,22 @@ export default function Navbar() {
                       </Link>
                     ))}
                     <div>
+                      {isCustomer && (
+                        <button
+                          type="button"
+                          onClick={() => setNotificationsOpen((prev) => !prev)}
+                          className="relative flex h-10 w-10 items-center justify-center border border-gray-200 text-[#292D23] hover:border-[#788653] hover:text-[#788653]"
+                          aria-label={`Notifications (${unreadCount} unread)`}
+                        >
+                          <Bell size={21} />
+
+                          {unreadCount > 0 && (
+                            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                              {unreadCount > 99 ? "99+" : unreadCount}
+                            </span>
+                          )}
+                        </button>
+                      )}
                       <Link
                         href="/login"
                         className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
@@ -151,16 +256,97 @@ export default function Navbar() {
                 </div>
               </div>
             </div>
-            {/* Sign In */}
+            {user ? (
+              <div className="relative">
+                <button
+                  onClick={() => setProfileOpen((prev) => !prev)}
+                  className="flex items-center gap-2 rounded-full hover:bg-gray-100 p-1 transition"
+                  aria-label="Open profile menu"
+                  aria-expanded={profileOpen}
+                >
+                  {user.image ? (
+                    <img
+                      src={user.image}
+                      alt={user.name || "User"}
+                      width={42}
+                      height={42}
+                      className="rounded-full object-cover border-2 border-[#788653]"
+                    />
+                  ) : (
+                    <div className="w-[42px] h-[42px] rounded-full bg-[#788653] text-white flex items-center justify-center font-semibold">
+                      {user.name?.charAt(0).toUpperCase() || "U"}
+                    </div>
+                  )}
 
-            <Link
-              href="/login"
-              className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
-            >
-              <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
+                  <ChevronDown size={16} />
+                </button>
+                {profileOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-[80]"
+                      onClick={() => setProfileOpen(false)}
+                    />
 
-              <span className="relative z-10">Sign In</span>
-            </Link>
+                    <div className="absolute right-0 top-14 z-[90] w-72 rounded-xl border border-gray-100 bg-white p-5 shadow-xl">
+                      {/* User Information */}
+                      <div className="flex items-center gap-3 border-b pb-4">
+                        {user.image ? (
+                          <img
+                            src={user.image}
+                            alt={user.name || "User"}
+                            width={48}
+                            height={48}
+                            className="rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#788653] text-white font-semibold text-lg">
+                            {user.name?.charAt(0).toUpperCase() || "U"}
+                          </div>
+                        )}
+
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-gray-900">
+                            {user.name || "User"}
+                          </p>
+                          <p className="truncate text-sm text-gray-500">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Profile Options */}
+                      <div className="pt-3">
+                        <Link
+                          href="/profile"
+                          onClick={() => setProfileOpen(false)}
+                          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-100"
+                        >
+                          <UserRound size={18} />
+                          My Profile
+                        </Link>
+
+                        <button
+                          onClick={() => signOut({ callbackUrl: "/" })}
+                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
+                        >
+                          <LogOut size={18} />
+                          Logout
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
+              >
+                <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
+
+                <span className="relative z-10">Sign In</span>
+              </Link>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -198,16 +384,211 @@ export default function Navbar() {
                 </Link>
               ))}
             </div>
+            {isCustomer && (
+              <button
+                onClick={() => {
+                  setNotificationsOpen(true);
+                  setIsOpen(false);
+                }}
+                className="mx-4 flex w-[calc(100%-2rem)] items-center gap-3 border-b px-3 py-3 text-[#292D23]"
+              >
+                <Bell size={20} />
+                Notifications
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
 
-            <Link
-              href="/signin"
-              className="block text-center bg-[#788653] text-white py-3 mx-4"
-            >
-              Sign In
-            </Link>
+            {/* Mobile User Profile */}
+            {user ? (
+              <div className="mx-4 border-t border-gray-100 pt-4">
+                {/* Avatar and Name */}
+                <button
+                  onClick={() => setMobileProfileOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between rounded-lg p-3 hover:bg-gray-50"
+                >
+                  <div className="flex items-center gap-3">
+                    {user.image ? (
+                      <img
+                        src={user.image}
+                        alt={user.name || "User"}
+                        width={45}
+                        height={45}
+                        className="rounded-full object-cover border-2 border-[#788653]"
+                      />
+                    ) : (
+                      <div className="flex h-[45px] w-[45px] items-center justify-center rounded-full bg-[#788653] text-white font-semibold">
+                        {user.name?.charAt(0).toUpperCase() || "U"}
+                      </div>
+                    )}
+
+                    <div className="text-left">
+                      <p className="font-semibold text-gray-900">
+                        {user.name || "User"}
+                      </p>
+                      <p className="text-xs text-gray-500">{user.email}</p>
+                    </div>
+                  </div>
+
+                  <ChevronDown
+                    size={20}
+                    className={`transition-transform ${
+                      mobileProfileOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {/* Expanded Profile Options */}
+                {mobileProfileOpen && (
+                  <div className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3">
+                    <Link
+                      href="/profile"
+                      onClick={() => {
+                        setMobileProfileOpen(false);
+                        setIsOpen(false);
+                      }}
+                      className="flex items-center gap-3 rounded-md px-3 py-3 text-sm text-gray-700 hover:bg-white"
+                    >
+                      <UserRound size={18} />
+                      My Profile
+                    </Link>
+
+                    <button
+                      onClick={() => signOut({ callbackUrl: "/" })}
+                      className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-sm font-medium text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut size={18} />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="block text-center bg-[#788653] text-white py-3 mx-4"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
         )}
       </div>
+      {notificationsOpen && (
+        <>
+          {/* Background overlay */}
+          <div
+            className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-[2px]"
+            onClick={() => setNotificationsOpen(false)}
+          />
+
+          {/* Notification popup */}
+          <div className="fixed right-4 top-24 z-[70] w-[380px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b p-4">
+              <div>
+                <h3 className="font-semibold text-gray-900">Notifications</h3>
+
+                <p className="text-xs text-gray-500">
+                  {unreadCount} unread notifications
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {unreadCount > 0 && (
+                  <button
+                    onClick={handleMarkAllRead}
+                    className="text-xs font-medium text-[#788653]"
+                  >
+                    <CheckCheck className="mr-1 inline h-4 w-4" />
+                    Mark all read
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setNotificationsOpen(false)}
+                  className="text-gray-500 hover:text-gray-900"
+                  aria-label="Close notifications"
+                >
+                  <CloseIcon fontSize="small" />
+                </button>
+              </div>
+            </div>
+
+            {/* Notification list */}
+            <div className="max-h-[420px] overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="py-12 text-center">
+                  <Bell className="mx-auto mb-3 h-9 w-9 text-gray-300" />
+
+                  <p className="text-sm font-medium text-gray-600">
+                    No notifications yet
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-400">
+                    Your order updates will appear here.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((notification) => (
+                  <div
+                    key={notification.id}
+                    className={`flex gap-3 border-b p-4 ${
+                      !notification.isRead ? "bg-[#F4F6EF]" : "bg-white"
+                    }`}
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E9EDDF]">
+                      <CalendarDays className="h-5 w-5 text-[#788653]" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900">
+                        {notification.title}
+                      </p>
+
+                      <p className="mt-1 text-xs leading-relaxed text-gray-600">
+                        {notification.message}
+                      </p>
+
+                      <p className="mt-2 text-[11px] text-gray-400">
+                        {new Date(notification.createdAt).toLocaleString()}
+                      </p>
+
+                      <div className="mt-3 flex gap-3">
+                        {!notification.isRead && (
+                          <button
+                            onClick={() =>
+                              handleNotificationClick(notification.id)
+                            }
+                            className="text-xs font-medium text-[#788653]"
+                          >
+                            Mark as read
+                          </button>
+                        )}
+
+                        <Link
+                          href={notification.link || "/orders"}
+                          onClick={() => setNotificationsOpen(false)}
+                          className="text-xs font-medium text-blue-600"
+                        >
+                          View order
+                        </Link>
+                      </div>
+                    </div>
+
+                    {!notification.isRead && (
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#788653]" />
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </nav>
   );
 }

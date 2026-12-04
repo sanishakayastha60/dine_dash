@@ -32,7 +32,7 @@ export default function BusinessLoginPage() {
       }
 
       if (result?.ok) {
-        router.push("/business/profile");
+        router.push("/business");
         router.refresh();
       }
     } catch {

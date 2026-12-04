@@ -83,8 +83,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
 
       const data = await response.json();
-      const items: CartItem[] = data.cart?.items ?? [];
-      const cartBusinesses: CartBusiness[] = data.cart?.businesses ?? [];
+      const items: CartItem[] = data.cart?.cartItem ?? [];
+      const cartBusinesses: CartBusiness[] = data.cart?.cartBusiness ?? [];
 
       setCart(items);
       setBusinesses(cartBusinesses);
@@ -113,16 +113,47 @@ export function CartProvider({ children }: { children: ReactNode }) {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ menuItemId, quantity: 1, fulfillmentType }),
+      body: JSON.stringify({
+        menuItemId,
+        quantity: 1,
+        fulfillmentType,
+      }),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
+
     if (!response.ok) {
-      throw new Error(data.message || "Unable to add item");
+      console.error("ADD TO CART ERROR:", {
+        status: response.status,
+        response: data,
+      });
+
+      throw new Error(
+        data?.message || `Unable to add item (${response.status})`,
+      );
     }
 
     await refreshCart();
+
+    return data;
   };
+
+  // const addToCart = async (menuItemId: string, fulfillmentType: OrderType) => {
+  //   const response = await fetch("/api/cart", {
+  //     method: "POST",
+  //     headers: {
+  //       "Content-Type": "application/json",
+  //     },
+  //     body: JSON.stringify({ menuItemId, quantity: 1, fulfillmentType }),
+  //   });
+
+  //   const data = await response.json();
+  //   if (!response.ok) {
+  //     throw new Error(data.message || "Unable to add item");
+  //   }
+
+  //   await refreshCart();
+  // };
 
   const updateQuantity = async (menuItemId: string, quantity: number) => {
     if (quantity <= 0) {

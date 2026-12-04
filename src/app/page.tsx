@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import Navbar from "./components/Navbar";
+import NavbarWrapper from "./components/NavbarWrapper";
 import Category from "./components/Category";
 import RestroCard from "./components/RestaurantCard";
 import FoodItemCard from "./components/FoodItemCard";
@@ -10,6 +10,9 @@ import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
 import { Suspense } from "react";
 import Skeleton from "./components/Skeleton";
 import OrderTypeSelector from "./components/OrderTypeSelector";
+
+import Hero from "./components/Hero";
+
 const categories = [
   {
     id: 1,
@@ -68,7 +71,7 @@ async function MenuItemSection() {
   return (
     <div>
       {result.success && result.menuItems.length > 0 ? (
-        <div className="flex flex-wrap justify-center md:justify-between gap-6">
+        <div className="grid grid-cols-1 justify-items-center gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 ">
           {result.menuItems.map((item) => (
             <FoodItemCard
               key={item.id}
@@ -102,7 +105,7 @@ async function BusinessSection() {
   }
 
   return (
-    <div className="flex flex-wrap gap-5">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {businesses.map((business) => (
         <RestroCard
           key={business.id}
@@ -114,6 +117,7 @@ async function BusinessSection() {
           coverUrl={business.coverUrl}
           logoUrl={business.logoUrl}
           allowDineIn={business.allowDineIn}
+          allowPickup={business.allowPickup}
         />
       ))}
     </div>
@@ -124,56 +128,14 @@ export default async function Home() {
   return (
     <div className="relative min-h-screen">
       <div className="fixed top-0 left-0 w-full z-50">
-        <Navbar />
+        <Suspense fallback={<div className="h-20 bg-white" />}>
+          <NavbarWrapper />
+        </Suspense>
       </div>
       <main className="relative min-h-screen w-full overflow-hidden bg-white">
-        <div
-          className="absolute inset-0 bg-[url('/backgroundTable.png')] bg-contain
-     [clip-path:polygon(100%_0%,100%_100%,100%_100%,0%_100%)]"
-        />
-        <div
-          className="absolute top-center left-center bg-blue-600
-  [clip-path:circle(40%_at_50%_50%)]"
-        />
-
-        {/* Hero Content */}
-        <div className="relative z-10 flex min-h-screen items-center px-8 md:px-16">
-          {/* Left Side */}
-          <div className="w-1/2">
-            <h1 className="text-5xl font-bold">
-              Food at your pace. Dine In or Out at your Comfort
-            </h1>
-            <OrderTypeSelector />
-          </div>
-
-          {/* Right Side */}
-          <div className="relative w-1/2">
-            <img src="/thakali_khana.png" alt="Thakali food" />
-            <img src="/momo.png" alt="Momo" />
-            <img src="/omelet.png" alt="Omelet" />
-          </div>
-        </div>
+        <Hero />
       </main>
-      {/* <main className="relative h-screen w-full bg-[url('/backgroundTable.png')] bg-cover bg-center bg-no-repeat px-8 px-16">
-        <div className="flex items-center min-h-screen">
-          <div className="flex-1">
-            <h1 className="text-white font-bold text-6xl">
-              Food at your pace.Dine In or Out at your Comfort
-            </h1>
-            <input
-              type="text"
-              placeholder="Search Food or Restaurant"
-              className="bg-white py-4 px-4 rounded-xl"
-            />
-          </div>
-          <div className="relative flex-1">
-            <img src="thakali_khana.png" alt="" className="absolute" />
-            <img src="/momo.png" alt="" className="absolute" />
-            <img src="/omelet.png" alt="" className="absolute" />
-          </div>
-        </div>
-      </main> */}
-      <section className="pt-8 px-4 md:pt-16 md:px-8">
+      {/* <section className="pt-8 px-4 md:pt-16 md:px-8">
         <div>
           <h2 className="text-center font-bold pb-4 text-3xl">
             Choose a Category
@@ -191,12 +153,12 @@ export default async function Home() {
             View More
           </button>
         </div>
-      </section>
+      </section> */}
       <section
-        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24"
+        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24 pb-8"
         id="restaurant"
       >
-        <h2 className="text-center font-bold pb-4 text-3xl">
+        <h2 className="text-center font-bold font-[var(--font-syne)] pb-6 md:pb-8 text-2xl md:text-4xl lg:text-6xl ">
           Explore the Restaurants
         </h2>
         <Suspense fallback={<Skeleton />}>
@@ -205,48 +167,63 @@ export default async function Home() {
         <div className="flex flex-col items-center mt-8">
           <Link
             href="/allBusiness"
-            className="bg-red-500 text-white px-6 py-2 rounded-xl hover:bg-red-600 transition"
+            className="bg-[#292D23] text-white px-8 py-4 hover:bg-[#788653] hover:shadow-xl tracking-widest transition-colors"
           >
             View More Businesses
           </Link>
         </div>
       </section>
       <section
-        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24"
+        className="scroll-mt-24 bg-cover bg-center bg-repeat px-4 pb-10 pt-10 md:px-8 md:pt-16"
         id="fooditems"
+        style={{ backgroundImage: `url(/pattern.jpg)` }}
       >
-        <h2 className="text-center font-bold pb-4 text-3xl">
+        <h2 className="pb-8 text-center font-[var(--font-syne)] text-3xl font-bold text-gray-900 md:pb-10 md:text-4xl lg:text-6xl">
           Popular Food Items
         </h2>
         <Suspense
           fallback={
-            <div>
+            <div className="grid grid-cols-1 justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <Skeleton />
             </div>
           }
         >
           <MenuItemSection />
         </Suspense>
-        <div className="flex flex-col items-center mt-8">
+        <div className="mt-10 flex justify-center">
           <Link
             href="/allFoodItem"
-            className="bg-red-500 text-white px-6 py-2 rounded-xl hover:bg-red-600 transition"
+            className="bg-[#292D23] text-white px-8 py-4 hover:bg-[#788653] hover:shadow-xl tracking-widest transition-colors"
           >
             View More Food Items
           </Link>
         </div>
       </section>
-      <section className="py-8 px-4 md:py-16 md:px-8">
-        <div className="w-full bg-black text-white py-8 px-4 flex flex-col justify-between items-center rounded-xl md:flex-row">
-          <h2 className="font-bold text-4xl">Grow With Us.</h2>
+
+      <section className="px-4 py-10">
+        <div className="relative mx-auto flex w-full flex-col items-center justify-between gap-8 overflow-hidden bg-[#292D23] px-6 py-12 text-white shadow-lg md:flex-row md:px-12 md:py-14">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 bg-[#788653]/20 blur-3xl" />
+
+          <div className="relative z-10 text-center md:text-left">
+            <h2 className="font-[var(--font-syne)] text-3xl font-extrabold tracking-tight sm:text-2xl md:text-4xl">
+              Grow With Us.
+            </h2>
+
+            <p className="mt-3 max-w-lg text-sm leading-6 text-gray-300 md:text-base">
+              Bring your restaurant online, reach more customers, and grow your
+              business with us.
+            </p>
+          </div>
+
           <Link
             href="/business/signup"
-            className="bg-red-200 p-4 rounded-xl mt-4 md:mt-0"
+            className="group relative z-10 inline-flex items-center gap-3 bg-[#788653] px-7 py-4 text-sm font-bold tracking-widest text-white transition-all duration-300 hover:bg-[#91A36A] hover:shadow-lg"
           >
             Register Your Business
           </Link>
         </div>
       </section>
+
       <Footer />
     </div>
   );
