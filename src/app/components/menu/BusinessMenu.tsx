@@ -46,11 +46,9 @@ export default function BusinessMenu({ menuItems, business }: Props) {
     <section className="min-w-0 lg:col-span-3">
       {/* Heading */}
       <div className="mb-6">
-        <h2 className="font-[var(--font-syne)] text-3xl font-extrabold text-[#292D23] md:text-5xl">
+        <h2 className="font-[var(--font-syne)] text-2xl font-extrabold text-[#292D23] md:text-4xl underline">
           Our Menu
         </h2>
-
-        <div className="mt-4 h-1 w-20 bg-[#788653]" />
       </div>
 
       {/* Category Buttons */}

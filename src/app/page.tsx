@@ -71,7 +71,7 @@ async function MenuItemSection() {
   return (
     <div>
       {result.success && result.menuItems.length > 0 ? (
-        <div className="grid grid-cols-1 justify-items-center gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 ">
+        <div className="grid grid-cols-1 justify-items-center gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 ">
           {result.menuItems.map((item) => (
             <FoodItemCard
               key={item.id}
@@ -105,7 +105,7 @@ async function BusinessSection() {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 justify-items-center gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
       {businesses.map((business) => (
         <RestroCard
           key={business.id}

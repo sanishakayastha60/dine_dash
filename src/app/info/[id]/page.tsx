@@ -1,6 +1,5 @@
 import { getPublicBusinessById } from "@/actions/BusinessInfoAction";
 import { getPublicMenuItemsByBusinessId } from "@/actions/MenuItemAction";
-import FoodItemCard from "@/app/components/FoodItemCard";
 import BusinessMenu from "@/app/components/menu/BusinessMenu";
 import BusinessPageSkeleton from "@/app/components/BusinessPageSkeleton";
 import { Suspense } from "react";
@@ -8,6 +7,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Phone, Home } from "lucide-react";
+import NavbarWrapper from "@/app/components/NavbarWrapper";
 
 type Props = {
   params: Promise<{
@@ -36,6 +36,7 @@ async function BusinessDetailsContent({ params }: Props) {
   return (
     <main className="min-h-screen bg-white">
       {/* Business Hero Header */}
+      <NavbarWrapper />
       <section className="relative h-[450px] w-full overflow-hidden bg-[#292D23] md:h-[550px]">
         {/* Main Cover Image */}
         <Image
@@ -51,7 +52,7 @@ async function BusinessDetailsContent({ params }: Props) {
         <div className="absolute inset-0 bg-gradient-to-r from-[#292D23]/70 via-transparent to-transparent" />
 
         {business.specialNotice && (
-          <div className="animate-notice-reveal absolute right-5 top-5 z-20 w-[calc(100%-2.5rem)] max-w-sm overflow-hidden border-l-4 border-[#B66A42] bg-[#FFFDF5] p-5 shadow-2xl md:right-10 md:top-10">
+          <div className="animate-notice-reveal-restaurnant absolute right-5 top-5 z-20 w-[calc(100%-2.5rem)] max-w-sm overflow-hidden border-l-4 border-[#B66A42] bg-[#FFFDF5] p-5 shadow-2xl md:right-10 md:top-10">
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#B66A42]">
@@ -65,16 +66,6 @@ async function BusinessDetailsContent({ params }: Props) {
             </p>
           </div>
         )}
-
-        {/* Back Button */}
-        <div className="absolute left-0 top-0 z-20 p-5 md:p-10">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 border border-white/30 bg-[#292D23]/50 px-5 py-3 text-sm font-medium text-white shadow-lg backdrop-blur-md transition-all hover:bg-[#788653]"
-          >
-            ← Back to Home
-          </Link>
-        </div>
 
         <div className="absolute inset-x-0 bottom-0 z-10">
           <div className=" px-5 pb-10 md:px-10 md:pb-16">
