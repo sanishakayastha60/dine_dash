@@ -158,7 +158,7 @@ export default async function Home() {
         className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24 pb-8"
         id="restaurant"
       >
-        <h2 className="text-center font-bold font-[var(--font-syne)] pb-6 md:pb-8 text-2xl md:text-4xl lg:text-6xl ">
+        <h2 className="text-center font-bold font-[var(--font-syne)] pb-6 md:pb-8 text-2xl md:text-4xl lg:text-4xl xl:text-6xl">
           Explore the Restaurants
         </h2>
         <Suspense fallback={<Skeleton />}>
@@ -178,7 +178,7 @@ export default async function Home() {
         id="fooditems"
         style={{ backgroundImage: `url(/pattern.jpg)` }}
       >
-        <h2 className="pb-8 text-center font-[var(--font-syne)] text-3xl font-bold text-gray-900 md:pb-10 md:text-4xl lg:text-6xl">
+        <h2 className="pb-8 text-center font-[var(--font-syne)] text-3xl font-bold text-gray-900 md:pb-10 md:text-4xl lg:text-4xl xl:text-6xl">
           Popular Food Items
         </h2>
         <Suspense

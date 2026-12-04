@@ -149,11 +149,11 @@ export default function FoodItemCard({
                 )}
               </button>
             ) : (
-              <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-2 py-1.5">
+              <div className="flex items-center gap-3 rounded-lg border border-[#292D23] bg-[#292D23]/10 px-2 py-1.5">
                 <button
                   disabled={processing}
                   onClick={() => handleQuantity(quantity - 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-lg font-bold text-red-600 shadow-sm hover:bg-red-100 disabled:opacity-50"
+                  className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-lg font-bold text-[#292D23] shadow-sm hover:bg-[#292D23]/60 disabled:opacity-50"
                 >
                   <Minus size={20} />
                 </button>
@@ -165,7 +165,7 @@ export default function FoodItemCard({
                 <button
                   disabled={processing}
                   onClick={() => handleQuantity(quantity + 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-md bg-red-600 text-lg font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                  className="flex h-7 w-7 items-center justify-center rounded-md bg-[#292D23] text-lg font-bold text-white hover:bg-[#292D23]/40 disabled:opacity-50"
                 >
                   <Plus size={20} />
                 </button>
