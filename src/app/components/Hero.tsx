@@ -44,18 +44,18 @@ export default function Hero() {
         />
       </div>
       <div className="absolute left-5 top-[20%] z-20 max-w-[45%] -translate-y-1/2 md:left-[10%] md:top-1/3 md:max-w-[35%]">
-        <h1 className="text-4xl font-bold leading-tight  font-[var(--font-syne)] text-[#292D23] md:text-5xl lg:text-6xl">
+        <h1 className="text-4xl font-bold leading-tight  font-[var(--font-syne)] text-[#292D23] md:text-5xl lg:text-8xl">
           Food at
           <span className="block">your pace.</span>
         </h1>
       </div>
       <div className="absolute right-5 top-[80%] z-20 max-w-[45%] -translate-y-1/2 text-right md:right-[10%] md:top-2/3 md:max-w-[35%]">
-        <h2 className="text-4xl font-bold leading-tight text-white md:text-5xl lg:text-8xl]">
+        <h2 className="text-4xl font-bold leading-tight text-white md:text-5xl lg:text-8xl">
           Dine In
           <span className="block text-[#E9EEDC]">or Out.</span>
         </h2>
       </div>
-      <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center pointer-events-none">
         <div className="absolute h-[300px] w-[300px] rounded-full border border-white/50 md:h-[420px] md:w-[420px] lg:h-[520px] lg:w-[520px]" />
         <div className="absolute h-[270px] w-[270px] rounded-full border border-white/40 md:h-[380px] md:w-[380px] lg:h-[470px] lg:w-[470px]" />
         <div
@@ -72,6 +72,12 @@ export default function Hero() {
           />
         </div>
       </div>
+      <Link
+        href="/allBusiness"
+        className="absolute bottom-10 lg:bottom-25 md:bottom-25 left-1/2 -translate-x-1/2 z-40 bg-[#292D23] px-8 py-4 text-white font-semibold shadow-lg hover:bg-[#788653] hover:shadow-2xl hover:text-[#292D23] transition-colors tracking-widest"
+      >
+        Explore the Restaurants
+      </Link>
     </section>
   );
 }
