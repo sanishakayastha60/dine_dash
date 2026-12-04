@@ -151,6 +151,14 @@
   }
 }
 
+@keyframes notice-reveal {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+
+  100% {
+    clip-path: inset(0 0 0 0);
 @keyframes foodRotate {
   from {
     transform: rotate(-8deg) scale(1.05);
@@ -163,6 +171,8 @@
   }
 }
 
+.animate-notice-reveal-restaurnant {
+  animation: notice-reveal 1s cubic-bezier(0.22, 1, 0.36, 1) both;
 .animate-food-rotate {
   animation: foodRotate 1s ease-in-out;
 }
