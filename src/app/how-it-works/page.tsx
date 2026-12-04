@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-
 import {
   ArrowRight,
   ShoppingBag,
@@ -147,7 +146,6 @@ const faqs = [
   },
 ];
 
-// REUSABLE SECTION HEADING
 function SectionHeading({
   eyebrow,
   title,
@@ -159,15 +157,19 @@ function SectionHeading({
 }) {
   return (
     <div className="mx-auto mb-14 max-w-2xl text-center">
-      <span className="mb-4 inline-flex rounded-full bg-orange-100 px-4 py-2 text-sm font-semibold text-orange-600">
+      <span className="mb-4 inline-flex border border-[#788653]/20 bg-[#788653]/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-[#788653]">
         {eyebrow}
       </span>
 
-      <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
+      <h2 className="font-[var(--font-syne)] text-3xl font-extrabold tracking-tight text-[#292D23] sm:text-4xl">
         {title}
       </h2>
 
-      <p className="mt-4 leading-7 text-gray-500">{description}</p>
+      <div className="mx-auto mt-5 h-1 w-16 bg-[#788653]" />
+
+      <p className="mt-5 text-sm leading-8 text-gray-500 md:text-base">
+        {description}
+      </p>
     </div>
   );
 }
@@ -199,25 +201,27 @@ function StepsSection({
             return (
               <div
                 key={step.number}
-                className="group relative rounded-2xl border border-gray-100 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-orange-200 hover:shadow-xl"
+                className="group border border-gray-100 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-[#788653]/40 hover:shadow-xl"
               >
                 <div className="mb-7 flex items-center justify-between">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 transition-colors group-hover:bg-orange-500 group-hover:text-white">
+                  <div className="flex h-14 w-14 items-center justify-center bg-[#788653]/10 text-[#788653] transition-all duration-300 group-hover:bg-[#292D23] group-hover:text-white">
                     <Icon size={26} />
                   </div>
 
-                  <span className="text-4xl font-bold text-gray-100">
+                  <span className="font-[var(--font-syne)] text-4xl font-bold text-gray-100">
                     {step.number}
                   </span>
                 </div>
 
-                <h3 className="mb-3 text-lg font-bold text-gray-900">
+                <h3 className="mb-3 font-[var(--font-syne)] text-lg font-bold text-[#292D23]">
                   {step.title}
                 </h3>
 
                 <p className="text-sm leading-7 text-gray-500">
                   {step.description}
                 </p>
+
+                <div className="mt-6 h-0.5 w-10 bg-[#788653] transition-all duration-300 group-hover:w-20" />
               </div>
             );
           })}
@@ -233,21 +237,23 @@ export default function HowItWorksPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-white">
       {/* HERO SECTION */}
-      <section className="relative bg-[#fff8f2] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
-        <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2">
+      <section className="relative overflow-hidden bg-[#292D23] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#788653]/20 blur-3xl" />
+
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-2 text-sm font-semibold text-orange-600">
+            <span className="inline-flex items-center gap-2 border border-[#A8B88A]/30 bg-white/5 px-4 py-2 text-sm font-semibold text-[#A8B88A]">
               <Star size={15} fill="currentColor" />
               Food made simple
             </span>
 
-            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-7 font-[var(--font-syne)] text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
               Good Food.
-              <span className="block text-orange-500">Easy Pickup.</span>
+              <span className="block text-[#A8B88A]">Easy Pickup.</span>
               Simple Reservations.
             </h1>
 
-            <p className="mt-6 max-w-lg text-base leading-8 text-gray-600">
+            <p className="mt-6 max-w-lg text-base leading-8 text-gray-300">
               Discover your favorite restaurants, order delicious meals for
               pickup, or reserve your table in just a few clicks. Enjoy a better
               dining experience with everything in one place.
@@ -256,7 +262,7 @@ export default function HowItWorksPage() {
             <div className="mt-9 flex flex-wrap gap-4">
               <Link
                 href="/allBusiness"
-                className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-4 font-semibold text-white shadow-lg shadow-orange-200 transition hover:bg-orange-600"
+                className="inline-flex items-center gap-2 bg-[#788653] px-6 py-4 text-sm font-bold text-white shadow-lg transition hover:bg-[#91A36A]"
               >
                 Explore Restaurants
                 <ArrowRight size={18} />
@@ -264,30 +270,30 @@ export default function HowItWorksPage() {
 
               <Link
                 href="/reservations"
-                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-6 py-4 font-semibold text-gray-800 transition hover:border-orange-300 hover:text-orange-600"
+                className="inline-flex items-center gap-2 border border-white/30 bg-white/5 px-6 py-4 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 Book a Table
                 <CalendarCheck size={18} />
               </Link>
             </div>
 
-            <div className="mt-10 flex flex-wrap gap-6 text-sm text-gray-500">
+            <div className="mt-10 flex flex-wrap gap-6 text-sm text-gray-300">
               <span className="flex items-center gap-2">
-                <CheckCircle2 className="text-orange-500" size={17} />
+                <CheckCircle2 className="text-[#A8B88A]" size={17} />
                 Easy ordering
               </span>
 
               <span className="flex items-center gap-2">
-                <CheckCircle2 className="text-orange-500" size={17} />
+                <CheckCircle2 className="text-[#A8B88A]" size={17} />
                 Simple booking
               </span>
             </div>
           </div>
 
           <div className="relative">
-            <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-orange-200/50 blur-3xl" />
+            <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[#788653]/30 blur-3xl" />
 
-            <div className="relative overflow-hidden rounded-[2rem] shadow-2xl">
+            <div className="relative overflow-hidden border border-white/10 shadow-2xl">
               <Image
                 src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=85"
                 alt="Delicious restaurant food"
@@ -297,16 +303,17 @@ export default function HowItWorksPage() {
                 unoptimized
                 className="h-[380px] w-full object-cover sm:h-[480px]"
               />
+
+              <div className="absolute inset-0 bg-gradient-to-t from-[#292D23]/70 via-transparent to-transparent" />
             </div>
 
-            <div className="absolute -bottom-7 -left-4 flex items-center gap-4 rounded-2xl bg-white p-4 shadow-xl sm:left-[-35px]">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+            <div className="absolute -bottom-7 -left-4 flex items-center gap-4 border border-gray-100 bg-white p-4 shadow-xl sm:left-[-35px]">
+              <div className="flex h-12 w-12 items-center justify-center bg-[#788653]/10 text-[#788653]">
                 <ShoppingBag size={24} />
               </div>
 
               <div>
-                <p className="font-bold text-gray-900">Your food, your way!</p>
-
+                <p className="font-bold text-[#292D23]">Your food, your way!</p>
                 <p className="text-xs text-gray-500">
                   Pickup or dine-in reservations
                 </p>
@@ -317,17 +324,21 @@ export default function HowItWorksPage() {
       </section>
 
       {/* INTRODUCTION */}
-      <section className="px-5 py-20 sm:px-8">
+
+      {/* INTRODUCTION */}
+      <section className="bg-white px-5 py-20 sm:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-sm font-bold uppercase tracking-widest text-orange-500">
+          <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#788653]">
             Simple. Convenient. Delicious.
           </span>
 
-          <h2 className="mt-4 text-3xl font-bold text-gray-900 sm:text-4xl">
+          <h2 className="mt-4 font-[var(--font-syne)] text-3xl font-extrabold text-[#292D23] sm:text-4xl">
             Your Dining Experience, Made Easier
           </h2>
 
-          <p className="mt-5 leading-8 text-gray-500">
+          <div className="mx-auto mt-5 h-1 w-16 bg-[#788653]" />
+
+          <p className="mt-5 text-sm leading-8 text-gray-500 md:text-base">
             Whether you're grabbing a quick bite or planning a special dinner,
             we make it easier to connect with restaurants. Choose how you want
             to enjoy your next meal.
@@ -336,7 +347,9 @@ export default function HowItWorksPage() {
       </section>
 
       {/* FOOD PICKUP */}
-      <div className="bg-gray-50">
+
+      {/* FOOD PICKUP */}
+      <div className="bg-[#F9FAF7]">
         <StepsSection
           eyebrow="01 — Food Pickup"
           title="Order Ahead. Pick Up. Enjoy."
@@ -346,31 +359,33 @@ export default function HowItWorksPage() {
       </div>
 
       {/* PICKUP BANNER */}
-      <section className="px-5 py-16 sm:px-8">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 overflow-hidden rounded-3xl bg-orange-500 p-8 text-white md:grid-cols-2 md:p-14">
-          <div>
-            <ShoppingBag size={42} className="mb-6" />
 
-            <h2 className="text-3xl font-bold sm:text-4xl">
+      {/* PICKUP BANNER */}
+      <section className="px-5 py-16 sm:px-8">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 overflow-hidden bg-[#788653] p-8 text-white md:grid-cols-2 md:p-14">
+          <div>
+            <ShoppingBag size={42} className="mb-6 text-[#DCE5C9]" />
+
+            <h2 className="font-[var(--font-syne)] text-3xl font-extrabold sm:text-4xl">
               Skip the Wait, Not the Flavor.
             </h2>
 
-            <p className="mt-5 max-w-lg leading-8 text-orange-50">
+            <p className="mt-5 max-w-lg text-sm leading-8 text-white/85 md:text-base">
               Order your favorite dishes in advance and collect them when
               they're ready. Enjoy convenience without compromising on great
               food.
             </p>
 
             <Link
-              href="/restaurants"
-              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-semibold text-orange-600 transition hover:bg-orange-50"
+              href="/allBusiness"
+              className="mt-8 inline-flex items-center gap-2 bg-[#292D23] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#414936]"
             >
               Start Ordering
               <ArrowRight size={18} />
             </Link>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl">
+          <div className="relative overflow-hidden shadow-xl">
             <Image
               src="https://images.unsplash.com/photo-1547592180-85f173990554?w=900&q=85"
               alt="Freshly prepared food"
@@ -379,22 +394,30 @@ export default function HowItWorksPage() {
               unoptimized
               className="h-72 w-full object-cover md:h-80"
             />
+
+            <div className="absolute inset-0 bg-gradient-to-t from-[#292D23]/30 to-transparent" />
           </div>
         </div>
       </section>
 
       {/* RESERVATIONS */}
-      <StepsSection
-        eyebrow="02 — Table Reservations"
-        title="Your Table Is Just a Few Clicks Away."
-        description="Plan your next dining experience without the hassle of calling around. Reserve your preferred restaurant with ease."
-        steps={reservationSteps}
-      />
+
+      {/* RESERVATIONS */}
+      <div className="bg-white">
+        <StepsSection
+          eyebrow="02 — Table Reservations"
+          title="Your Table Is Just a Few Clicks Away."
+          description="Plan your next dining experience without the hassle of calling around. Reserve your preferred restaurant with ease."
+          steps={reservationSteps}
+        />
+      </div>
 
       {/* RESERVATION BANNER */}
-      <section className="bg-[#fff8f2] px-5 py-20 sm:px-8">
+
+      {/* RESERVATION BANNER */}
+      <section className="bg-[#F9FAF7] px-5 py-20 sm:px-8">
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
-          <div className="overflow-hidden rounded-3xl shadow-xl">
+          <div className="relative overflow-hidden shadow-xl">
             <Image
               src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1000&q=85"
               alt="Beautiful restaurant dining experience"
@@ -406,59 +429,61 @@ export default function HowItWorksPage() {
           </div>
 
           <div>
-            <span className="font-bold uppercase tracking-widest text-orange-500">
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#788653]">
               Plan Your Visit
             </span>
 
-            <h2 className="mt-4 text-3xl font-bold leading-tight text-gray-900 sm:text-4xl">
+            <h2 className="mt-4 font-[var(--font-syne)] text-3xl font-extrabold leading-tight text-[#292D23] sm:text-4xl">
               Great Food Deserves a Great Table.
             </h2>
 
-            <p className="mt-5 leading-8 text-gray-600">
+            <div className="mt-5 h-1 w-16 bg-[#788653]" />
+
+            <p className="mt-5 text-sm leading-8 text-gray-500 md:text-base">
               Make your next dining experience stress-free. Find restaurants,
               check available reservation times, and book your table before you
               arrive.
             </p>
 
-            <div className="mt-8 space-y-5">
-              <div className="flex gap-4">
-                <CalendarCheck className="shrink-0 text-orange-500" />
-                <div>
-                  <h3 className="font-bold text-gray-900">Flexible Booking</h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Choose your preferred date and time.
-                  </p>
-                </div>
-              </div>
+            <div className="mt-8 space-y-6">
+              {[
+                {
+                  icon: CalendarCheck,
+                  title: "Flexible Booking",
+                  description: "Choose your preferred date and time.",
+                },
+                {
+                  icon: Users,
+                  title: "Choose Your Party Size",
+                  description:
+                    "Reserve a table for yourself, friends, or family.",
+                },
+                {
+                  icon: Smartphone,
+                  title: "Convenient Reservations",
+                  description: "Keep track of your bookings in one place.",
+                },
+              ].map(({ icon: Icon, title, description }) => (
+                <div key={title} className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#788653]/10 text-[#788653]">
+                    <Icon size={21} />
+                  </div>
 
-              <div className="flex gap-4">
-                <Users className="shrink-0 text-orange-500" />
-                <div>
-                  <h3 className="font-bold text-gray-900">
-                    Choose Your Party Size
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Reserve a table for yourself, friends, or family.
-                  </p>
+                  <div>
+                    <h3 className="font-[var(--font-syne)] font-bold text-[#292D23]">
+                      {title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-gray-500">
+                      {description}
+                    </p>
+                  </div>
                 </div>
-              </div>
-
-              <div className="flex gap-4">
-                <Smartphone className="shrink-0 text-orange-500" />
-                <div>
-                  <h3 className="font-bold text-gray-900">
-                    Convenient Reservations
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Keep track of your bookings in one place.
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
 
             <Link
               href="/reservations"
-              className="mt-9 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-4 font-semibold text-white transition hover:bg-orange-600"
+              className="mt-9 inline-flex items-center gap-2 bg-[#788653] px-6 py-4 text-sm font-bold text-white transition hover:bg-[#91A36A]"
             >
               Reserve Your Table
               <ArrowRight size={18} />
@@ -468,7 +493,9 @@ export default function HowItWorksPage() {
       </section>
 
       {/* BENEFITS */}
-      <section className="px-5 py-24 sm:px-8">
+
+      {/* BENEFITS */}
+      <section className="bg-white px-5 py-24 sm:px-8">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             eyebrow="Why Choose Us"
@@ -476,20 +503,20 @@ export default function HowItWorksPage() {
             description="Everything you need for a convenient and enjoyable restaurant experience."
           />
 
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {benefits.map((benefit) => {
               const Icon = benefit.icon;
 
               return (
                 <div
                   key={benefit.title}
-                  className="rounded-2xl border border-gray-100 p-7 transition hover:border-orange-200 hover:shadow-lg"
+                  className="group border border-gray-100 bg-white p-7 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#788653]/40 hover:shadow-lg"
                 >
-                  <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-500">
+                  <div className="mb-6 flex h-14 w-14 items-center justify-center bg-[#788653]/10 text-[#788653] transition group-hover:bg-[#292D23] group-hover:text-white">
                     <Icon size={27} />
                   </div>
 
-                  <h3 className="text-lg font-bold text-gray-900">
+                  <h3 className="font-[var(--font-syne)] text-lg font-bold text-[#292D23]">
                     {benefit.title}
                   </h3>
 
@@ -504,7 +531,9 @@ export default function HowItWorksPage() {
       </section>
 
       {/* FAQ */}
-      <section className="bg-gray-50 px-5 py-24 sm:px-8">
+
+      {/* FAQ */}
+      <section className="bg-[#F9FAF7] px-5 py-24 sm:px-8">
         <div className="mx-auto max-w-3xl">
           <SectionHeading
             eyebrow="FAQs"
@@ -513,71 +542,92 @@ export default function HowItWorksPage() {
           />
 
           <div className="space-y-4">
-            {faqs.map((faq, index) => (
-              <div
-                key={faq.question}
-                className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(openFaq === index ? null : index)}
-                  aria-expanded={openFaq === index}
-                  className="flex w-full items-center justify-between gap-4 p-6 text-left"
+            {faqs.map((faq, index) => {
+              const isOpen = openFaq === index;
+
+              return (
+                <div
+                  key={faq.question}
+                  className="overflow-hidden border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md"
                 >
-                  <span className="font-semibold text-gray-900">
-                    {faq.question}
-                  </span>
-
-                  <ChevronDown
-                    size={20}
-                    className={`shrink-0 text-orange-500 transition-transform ${
-                      openFaq === index ? "rotate-180" : ""
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : index)}
+                    aria-expanded={isOpen}
+                    className={`flex w-full items-center justify-between gap-4 px-6 py-5 text-left transition-colors ${
+                      isOpen
+                        ? "bg-[#292D23] text-white"
+                        : "bg-white text-[#292D23] hover:bg-[#F9FAF7]"
                     }`}
-                  />
-                </button>
+                  >
+                    <span className="font-[var(--font-syne)] text-sm font-bold md:text-base">
+                      {faq.question}
+                    </span>
 
-                {openFaq === index && (
-                  <div className="border-t border-gray-100 px-6 pb-6 pt-4 text-sm leading-7 text-gray-500">
-                    {faq.answer}
+                    <ChevronDown
+                      size={20}
+                      className={`shrink-0 transition-transform duration-300 ${
+                        isOpen ? "rotate-180 text-[#A8B88A]" : "text-[#788653]"
+                      }`}
+                    />
+                  </button>
+
+                  <div
+                    className={`grid transition-all duration-300 ease-in-out ${
+                      isOpen
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="border-t border-gray-100 px-6 py-5 text-sm leading-7 text-gray-500">
+                        {faq.answer}
+                      </div>
+                    </div>
                   </div>
-                )}
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* FINAL CTA */}
       <section className="px-5 py-24 sm:px-8">
-        <div className="mx-auto max-w-5xl rounded-[2rem] bg-gray-900 px-7 py-16 text-center text-white sm:px-14">
-          <span className="text-sm font-semibold uppercase tracking-widest text-orange-400">
-            Let's Get Started
-          </span>
+        <div className="relative mx-auto max-w-5xl overflow-hidden bg-[#292D23] px-7 py-16 text-center text-white shadow-xl sm:px-14">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#788653]/20 blur-3xl" />
 
-          <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-bold sm:text-5xl">
-            Ready to Enjoy Something Delicious?
-          </h2>
+          <div className="relative z-10">
+            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#A8B88A]">
+              Let's Get Started
+            </span>
 
-          <p className="mx-auto mt-6 max-w-xl leading-8 text-gray-400">
-            Discover great restaurants, order your favorite meals, and reserve
-            your next dining experience today.
-          </p>
+            <h2 className="mx-auto mt-5 max-w-2xl font-[var(--font-syne)] text-3xl font-extrabold sm:text-5xl">
+              Ready to Enjoy Something Delicious?
+            </h2>
 
-          <div className="mt-9 flex flex-wrap justify-center gap-4">
-            <Link
-              href="/allBusiness"
-              className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-7 py-4 font-semibold text-white transition hover:bg-orange-600"
-            >
-              Explore Restaurants
-              <ArrowRight size={18} />
-            </Link>
+            <p className="mx-auto mt-6 max-w-xl text-sm leading-8 text-gray-300 md:text-base">
+              Discover great restaurants, order your favorite meals, and reserve
+              your next dining experience today.
+            </p>
 
-            <Link
-              href="/reservation"
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-700 px-7 py-4 font-semibold text-white transition hover:bg-gray-800"
-            >
-              Book a Table
-            </Link>
+            <div className="mt-9 flex flex-wrap justify-center gap-4">
+              <Link
+                href="/allBusiness"
+                className="inline-flex items-center gap-2 bg-[#788653] px-7 py-4 text-sm font-bold text-white transition hover:bg-[#91A36A]"
+              >
+                Explore Restaurants
+                <ArrowRight size={18} />
+              </Link>
+
+              <Link
+                href="/reservations"
+                className="inline-flex items-center gap-2 border border-white/30 px-7 py-4 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Book a Table
+                <CalendarCheck size={18} />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
