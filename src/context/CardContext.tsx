@@ -134,6 +134,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     await refreshCart();
+    window.dispatchEvent(new Event("cart:open"));
 
     return data;
   };

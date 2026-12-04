@@ -9,6 +9,7 @@ import { getLandingPageMenuItems } from "@/actions/MenuItemAction";
 import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
 import { Suspense } from "react";
 import Skeleton from "./components/Skeleton";
+import CartDrawer from "./components/CartDrawer";
 import OrderTypeSelector from "./components/OrderTypeSelector";
 
 import Hero from "./components/Hero";
@@ -154,6 +155,7 @@ export default async function Home() {
           </button>
         </div>
       </section> */}
+
       <section
         className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24 pb-8"
         id="restaurant"
@@ -223,7 +225,7 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-
+      <CartDrawer />
       <Footer />
     </div>
   );

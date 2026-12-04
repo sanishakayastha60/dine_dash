@@ -19,6 +19,8 @@ import {
   markAllCustomerNotificationsAsRead,
 } from "@/actions/CustomerNotificationAction";
 import { signOut } from "next-auth/react";
+import { useCart, OrderType } from "@/context/CardContext";
+
 type NavbarProps = {
   user: {
     id: string;
@@ -28,6 +30,7 @@ type NavbarProps = {
     role: "USER" | "BUSINESS" | "SUPERADMIN";
   } | null;
 };
+type OrderPreference = "DINE_IN" | "PICKUP" | "explore" | null;
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -48,10 +51,14 @@ export default function Navbar({ user }: NavbarProps) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [orderPreference, setOrderPreference] = useState<OrderPreference>(null);
+
+  const [showPreferenceMenu, setShowPreferenceMenu] = useState(false);
 
   const [notifications, setNotifications] = useState<
     Awaited<ReturnType<typeof getCustomerNotificationData>>["notifications"]
   >([]);
+  const { businesses, setOrderType } = useCart();
 
   useEffect(() => {
     const handleClickOutside = (event: PointerEvent) => {
@@ -92,7 +99,28 @@ export default function Navbar({ user }: NavbarProps) {
       clearInterval(interval);
     };
   }, []);
+  useEffect(() => {
+    const loadPreference = () => {
+      const savedType = sessionStorage.getItem("preferredOrderType");
+      const selected = sessionStorage.getItem("orderPreferenceSelected");
 
+      if (selected === "explore") {
+        setOrderPreference("explore");
+      } else if (savedType === "DINE_IN" || savedType === "PICKUP") {
+        setOrderPreference(savedType);
+      } else {
+        setOrderPreference(null);
+      }
+    };
+
+    loadPreference();
+
+    window.addEventListener("orderPreferenceChanged", loadPreference);
+
+    return () => {
+      window.removeEventListener("orderPreferenceChanged", loadPreference);
+    };
+  }, []);
   const closeMenus = () => {
     setIsMenuOpen(false);
     setIsOpen(false);
@@ -126,6 +154,24 @@ export default function Navbar({ user }: NavbarProps) {
 
       setUnreadCount(0);
     }
+  };
+  const changeOrderPreference = (type: OrderPreference) => {
+    if (type === "explore") {
+      sessionStorage.removeItem("preferredOrderType");
+      sessionStorage.setItem("orderPreferenceSelected", "explore");
+    } else if (type) {
+      sessionStorage.setItem("preferredOrderType", type);
+      sessionStorage.setItem("orderPreferenceSelected", "yes");
+      businesses.forEach((business) => {
+        setOrderType(business.businessId, type);
+      });
+    }
+
+    setOrderPreference(type);
+
+    window.dispatchEvent(new Event("orderPreferenceChanged"));
+
+    setShowPreferenceMenu(false);
   };
 
   return (
@@ -224,6 +270,72 @@ export default function Navbar({ user }: NavbarProps) {
                         {link.label}
                       </Link>
                     ))}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setShowPreferenceMenu((prev) => !prev)}
+                        className="flex items-center gap-2 border border-[#788653] px-4 py-2.5 text-sm font-semibold text-[#788653] hover:bg-[#F5F6F0] transition"
+                      >
+                        <span>
+                          {orderPreference === "DINE_IN"
+                            ? "🍽️"
+                            : orderPreference === "PICKUP"
+                              ? "🛍️"
+                              : "👀"}
+                        </span>
+
+                        <span>
+                          {orderPreference === "DINE_IN"
+                            ? "Dine In"
+                            : orderPreference === "PICKUP"
+                              ? "Pickup"
+                              : orderPreference === "explore"
+                                ? "Just Exploring"
+                                : "Choose Preference"}
+                        </span>
+
+                        <ChevronDown size={15} />
+                      </button>
+
+                      {showPreferenceMenu && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-[90]"
+                            onClick={() => setShowPreferenceMenu(false)}
+                          />
+
+                          <div className="absolute left-0 top-full mt-2 z-[100] w-56 rounded-xl border border-gray-200 bg-white p-2 shadow-xl">
+                            <p className="px-3 py-2 text-xs font-bold uppercase text-gray-400">
+                              Change Order Preference
+                            </p>
+
+                            <button
+                              onClick={() => changeOrderPreference("DINE_IN")}
+                              className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-[#F5F6F0]"
+                            >
+                              🍽️ Dine In
+                              {orderPreference === "DINE_IN" && " ✓"}
+                            </button>
+
+                            <button
+                              onClick={() => changeOrderPreference("PICKUP")}
+                              className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-[#F5F6F0]"
+                            >
+                              🛍️ Pickup
+                              {orderPreference === "PICKUP" && " ✓"}
+                            </button>
+
+                            <button
+                              onClick={() => changeOrderPreference("explore")}
+                              className="w-full rounded-lg px-3 py-3 text-left text-sm hover:bg-[#F5F6F0]"
+                            >
+                              👀 Just Exploring
+                              {orderPreference === "explore" && " ✓"}
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                     <div>
                       {isCustomer && (
                         <button
