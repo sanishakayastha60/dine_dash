@@ -105,7 +105,7 @@ async function BusinessSection() {
   }
 
   return (
-    <div className="flex flex-wrap gap-5">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {businesses.map((business) => (
         <RestroCard
           key={business.id}
@@ -117,6 +117,7 @@ async function BusinessSection() {
           coverUrl={business.coverUrl}
           logoUrl={business.logoUrl}
           allowDineIn={business.allowDineIn}
+          allowPickup={business.allowPickup}
         />
       ))}
     </div>
@@ -134,7 +135,7 @@ export default async function Home() {
       <main className="relative min-h-screen w-full overflow-hidden bg-white">
         <Hero />
       </main>
-      <section className="pt-8 px-4 md:pt-16 md:px-8">
+      {/* <section className="pt-8 px-4 md:pt-16 md:px-8">
         <div>
           <h2 className="text-center font-bold pb-4 text-3xl">
             Choose a Category
@@ -152,12 +153,12 @@ export default async function Home() {
             View More
           </button>
         </div>
-      </section>
+      </section> */}
       <section
         className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24"
         id="restaurant"
       >
-        <h2 className="text-center font-bold pb-4 text-3xl">
+        <h2 className="text-center font-bold font-[var(--font-syne)] pb-6 md:pb-8 text-2xl md:text-4xl lg:text-6xl ">
           Explore the Restaurants
         </h2>
         <Suspense fallback={<Skeleton />}>
@@ -166,7 +167,7 @@ export default async function Home() {
         <div className="flex flex-col items-center mt-8">
           <Link
             href="/allBusiness"
-            className="bg-red-500 text-white px-6 py-2 rounded-xl hover:bg-red-600 transition"
+            className="bg-[#292D23] text-white px-8 py-4 hover:bg-[#788653] hover:shadow-xl tracking-widest transition-colors"
           >
             View More Businesses
           </Link>
