@@ -23,7 +23,16 @@ export async function createBusinessInfo(formData: FormData) {
     const coverUrl = formData.get("cover") as string;
     const logoUrl = formData.get("logo") as string;
     const specialNotice = formData.get("specialNotice") as string;
+    const allowDineIn = formData.get("allowDineIn") === "true";
+    const allowPickup = formData.get("allowPickup") === "true";
 
+    if (!allowDineIn && !allowPickup) {
+      return {
+        success: false,
+        message:
+          "Please select at least one ordering option: Dine-in or Pickup.",
+      };
+    }
     if (!name?.trim() || !address?.trim()) {
       return {
         success: false,
@@ -40,6 +49,8 @@ export async function createBusinessInfo(formData: FormData) {
         coverUrl,
         logoUrl,
         specialNotice: specialNotice.trim() || null,
+        allowDineIn,
+        allowPickup,
         user: {
           connect: {
             id: session.user.id,
@@ -124,6 +135,9 @@ export async function updateBusinessInfo(formData: FormData) {
     const description = formData.get("description") as string;
     const businessType = formData.get("type") as BusinessType;
     const specialNotice = formData.get("specialNotice") as string;
+
+    const allowDineIn = formData.get("allowDineIn") === "true";
+    const allowPickup = formData.get("allowPickup") === "true";
     const coverUrl = formData.get("cover") as string;
     const logoUrl = formData.get("logo") as string;
 
@@ -138,6 +152,14 @@ export async function updateBusinessInfo(formData: FormData) {
       return {
         success: false,
         message: "Invalid business type.",
+      };
+    }
+
+    if (!allowDineIn && !allowPickup) {
+      return {
+        success: false,
+        message:
+          "Please select at least one ordering option: Dine-in or Pickup.",
       };
     }
 
@@ -170,6 +192,8 @@ export async function updateBusinessInfo(formData: FormData) {
         specialNotice: specialNotice?.trim() || null,
         coverUrl: coverUrl?.trim() || "",
         logoUrl: logoUrl?.trim() || "",
+        allowDineIn,
+        allowPickup,
       },
     });
 
@@ -313,6 +337,8 @@ export async function getPublicBusinessInfo() {
         logoUrl: true,
         specialNotice: true,
         isVerified: true,
+        allowDineIn: true,
+        allowPickup: true,
       },
       orderBy: {
         createdAt: "desc",
@@ -359,6 +385,8 @@ export async function getPublicBusinessById(id: string) {
         logoUrl: true,
         specialNotice: true,
         isVerified: true,
+        allowDineIn: true,
+        allowPickup: true,
       },
     });
 

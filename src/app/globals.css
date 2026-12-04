@@ -81,6 +81,8 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --font-heading: var(--font-syne);
+  --font-body: var(--font-jakarta);
 }
 
 .dark {
@@ -123,8 +125,44 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-body), sans-serif;
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
   }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading), sans-serif;
+  }
+}
+
+@layer components {
+  .draw-border {
+    transition: stroke-dashoffset 0.7s ease;
+  }
+
+  .draw-border-container:hover .draw-border {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes foodRotate {
+  from {
+    transform: rotate(-8deg) scale(1.05);
+    opacity: 0.5;
+  }
+
+  to {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-food-rotate {
+  animation: foodRotate 1s ease-in-out;
 }

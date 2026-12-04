@@ -66,7 +66,7 @@ export default function BusinessSignupPage() {
         return;
       }
       // successfully logged in user le automatic login bhako
-      router.push("/business/businessinfo");
+      router.push("/business");
       router.refresh();
     } catch {
       setError("Something went wrong");

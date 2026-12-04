@@ -1,4 +1,8 @@
 import { getPublicBusinessById } from "@/actions/BusinessInfoAction";
+import { getPublicMenuItemsByBusinessId } from "@/actions/MenuItemAction";
+import FoodItemCard from "@/app/components/FoodItemCard";
+import BusinessPageSkeleton from "@/app/components/BusinessPageSkeleton";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,7 +13,7 @@ type Props = {
   }>;
 };
 
-export default async function BusinessDetailsPage({ params }: Props) {
+async function BusinessDetailsContent({ params }: Props) {
   const { id } = await params;
 
   const result = await getPublicBusinessById(id);
@@ -19,6 +23,9 @@ export default async function BusinessDetailsPage({ params }: Props) {
   }
 
   const business = result.business;
+  const menuItemsResult = await getPublicMenuItemsByBusinessId(id);
+
+  const menuItems = menuItemsResult.menuItems;
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -97,8 +104,60 @@ export default async function BusinessDetailsPage({ params }: Props) {
                 <p className="text-sm text-gray-500">Business Type</p>
                 <p className="font-medium">{business.businessType}</p>
               </div>
+              <div>
+                <p className="text-sm text-gray-500 mb-2">Ordering Options</p>
+
+                <div className="flex flex-wrap gap-2">
+                  {business.allowDineIn && (
+                    <span className="bg-green-100 text-green-700 px-3 py-2 rounded-lg text-sm font-medium">
+                      🍽️ Dine-in Available
+                    </span>
+                  )}
+
+                  {business.allowPickup && (
+                    <span className="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg text-sm font-medium">
+                      🛍️ Pickup Available
+                    </span>
+                  )}
+
+                  {!business.allowDineIn && !business.allowPickup && (
+                    <span className="text-red-600 text-sm">
+                      No ordering options available
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
+        </div>
+        {/* Business Menu */}
+        <div className="mt-10 mb-12">
+          <h2 className="text-2xl font-bold mb-6">Our Menu</h2>
+
+          {menuItems.length === 0 ? (
+            <div className="bg-white rounded-xl p-8 text-center">
+              <p className="text-gray-500">
+                No menu items available at the moment.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-6">
+              {menuItems.map((item) => (
+                <FoodItemCard
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  description={item.description}
+                  price={Number(item.price)}
+                  imageUrl={item.imageUrl}
+                  restaurantName={business.name}
+                  businessId={business.id}
+                  allowDineIn={business.allowDineIn}
+                  allowPickup={business.allowPickup}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Back Button */}
@@ -112,5 +171,13 @@ export default async function BusinessDetailsPage({ params }: Props) {
         </div>
       </div>
     </main>
+  );
+}
+
+export default async function BusinessDetailsPage({ params }: Props) {
+  return (
+    <Suspense fallback={<BusinessPageSkeleton />}>
+      <BusinessDetailsContent params={params} />
+    </Suspense>
   );
 }

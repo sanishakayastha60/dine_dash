@@ -142,7 +142,10 @@ export async function getMenuItems() {
 
     return {
       success: true,
-      menuItems,
+      menuItems: menuItems.map((item) => ({
+        ...item,
+        price: item.price.toString(),
+      })),
     };
   } catch (error) {
     console.error("Get menu items error:", error);
@@ -158,6 +161,7 @@ export async function getLandingPageMenuItems() {
   try {
     const menuItems = await prisma.menuItem.findMany({
       where: {
+        isAvailable: true,
         business: {
           isVerified: true,
         },
@@ -177,6 +181,8 @@ export async function getLandingPageMenuItems() {
           select: {
             id: true,
             name: true,
+            allowDineIn: true,
+            allowPickup: true,
           },
         },
       },
@@ -184,7 +190,10 @@ export async function getLandingPageMenuItems() {
 
     return {
       success: true,
-      menuItems,
+      menuItems: menuItems.map((item) => ({
+        ...item,
+        price: item.price.toString(),
+      })),
     };
   } catch (error) {
     console.error("Landing page menu error:", error);
@@ -227,7 +236,10 @@ export async function getAllPublicMenuItems() {
 
     return {
       success: true,
-      menuItems,
+      menuItems: menuItems.map((item) => ({
+        ...item,
+        price: item.price.toString(),
+      })),
     };
   } catch (error) {
     console.error("Get all public menu items error:", error);
@@ -236,6 +248,98 @@ export async function getAllPublicMenuItems() {
       success: false,
       message: "Failed to fetch food items.",
       menuItems: [],
+    };
+  }
+}
+
+export async function getPublicMenuItemsByBusinessId(businessId: string) {
+  try {
+    const menuItems = await prisma.menuItem.findMany({
+      where: {
+        businessId: businessId,
+        isAvailable: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    return {
+      success: true,
+      menuItems,
+    };
+  } catch (error) {
+    console.error("Error fetching business menu items:", error);
+
+    return {
+      success: false,
+      menuItems: [],
+    };
+  }
+}
+
+export async function toggleMenuItemAvailability(
+  menuItemId: string,
+  isAvailable: boolean,
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        message: "Unauthorized. Please sign in.",
+      };
+    }
+
+    if (!menuItemId?.trim() || typeof isAvailable !== "boolean") {
+      return {
+        success: false,
+        message: "Invalid menu item update request.",
+      };
+    }
+
+    // Confirm the menu item belongs to the signed-in user's business
+    // Adjust `userId` if BusinessInfo uses another owner field
+    const existingItem = await prisma.menuItem.findFirst({
+      where: {
+        id: menuItemId,
+        business: {
+          userId: session.user.id,
+        },
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!existingItem) {
+      return {
+        success: false,
+        message: "Menu item not found or access denied.",
+      };
+    }
+
+    const updated = await prisma.menuItem.update({
+      where: { id: menuItemId },
+      data: { isAvailable },
+      select: {
+        id: true,
+        isAvailable: true,
+      },
+    });
+
+    // Adjust path to match your business menu management route
+    revalidatePath("/business/menu");
+
+    return {
+      success: true,
+      isAvailable: updated.isAvailable,
+    };
+  } catch (error) {
+    console.error("Toggle menu item availability error:", error);
+    return {
+      success: false,
+      message: "Failed to update item availability.",
     };
   }
 }
