@@ -71,7 +71,7 @@ async function MenuItemSection() {
   return (
     <div>
       {result.success && result.menuItems.length > 0 ? (
-        <div className="flex flex-wrap justify-center md:justify-between gap-6">
+        <div className="grid grid-cols-1 justify-items-center gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 ">
           {result.menuItems.map((item) => (
             <FoodItemCard
               key={item.id}
@@ -155,7 +155,7 @@ export default async function Home() {
         </div>
       </section> */}
       <section
-        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24"
+        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24 pb-8"
         id="restaurant"
       >
         <h2 className="text-center font-bold font-[var(--font-syne)] pb-6 md:pb-8 text-2xl md:text-4xl lg:text-6xl ">
@@ -174,25 +174,26 @@ export default async function Home() {
         </div>
       </section>
       <section
-        className="pt-8 px-4 md:pt-16 md:px-8 scroll-mt-24"
+        className="scroll-mt-24 bg-cover bg-center bg-repeat px-4 pb-10 pt-10 md:px-8 md:pt-16"
         id="fooditems"
+        style={{ backgroundImage: `url(/pattern.jpg)` }}
       >
-        <h2 className="text-center font-bold pb-4 text-3xl">
+        <h2 className="pb-8 text-center font-[var(--font-syne)] text-3xl font-bold text-gray-900 md:pb-10 md:text-4xl lg:text-6xl">
           Popular Food Items
         </h2>
         <Suspense
           fallback={
-            <div>
+            <div className="grid grid-cols-1 justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <Skeleton />
             </div>
           }
         >
           <MenuItemSection />
         </Suspense>
-        <div className="flex flex-col items-center mt-8">
+        <div className="mt-10 flex justify-center">
           <Link
             href="/allFoodItem"
-            className="bg-red-500 text-white px-6 py-2 rounded-xl hover:bg-red-600 transition"
+            className="bg-[#292D23] text-white px-8 py-4 hover:bg-[#788653] hover:shadow-xl tracking-widest transition-colors"
           >
             View More Food Items
           </Link>
