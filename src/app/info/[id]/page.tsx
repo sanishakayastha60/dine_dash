@@ -1,11 +1,13 @@
 import { getPublicBusinessById } from "@/actions/BusinessInfoAction";
 import { getPublicMenuItemsByBusinessId } from "@/actions/MenuItemAction";
 import FoodItemCard from "@/app/components/FoodItemCard";
+import BusinessMenu from "@/app/components/menu/BusinessMenu";
 import BusinessPageSkeleton from "@/app/components/BusinessPageSkeleton";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { MapPin, Phone, Home } from "lucide-react";
 
 type Props = {
   params: Promise<{
@@ -24,105 +26,95 @@ async function BusinessDetailsContent({ params }: Props) {
 
   const business = result.business;
   const menuItemsResult = await getPublicMenuItemsByBusinessId(id);
-
-  const menuItems = menuItemsResult.menuItems;
+  const menuItems = menuItemsResult.menuItems.map((item) => ({
+    ...item,
+    price: Number(item.price),
+    imageUrl: item.imageUrl ?? "",
+    menuSection: String(item.menuSection),
+  }));
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Cover Image */}
-      <div className="relative w-full h-64 md:h-96">
+    <main className="min-h-screen bg-white">
+      {/* Business Hero Header */}
+      <section className="relative h-[450px] w-full overflow-hidden bg-[#292D23] md:h-[550px]">
+        {/* Main Cover Image */}
         <Image
           src={business.coverUrl || "/bg.jfif"}
           alt={business.name}
           fill
           priority
           unoptimized
-          className="object-cover"
+          className="object-cover object-center"
         />
-      </div>
 
-      <div className="max-w-6xl mx-auto px-5">
-        {/* Business Header */}
-        <div className="bg-white rounded-xl shadow-sm p-6 -mt-16 relative z-10">
-          <div className="flex flex-col md:flex-row gap-5 items-start md:items-center">
-            {business.logoUrl && (
-              <Image
-                src={business.logoUrl}
-                alt={`${business.name} logo`}
-                width={110}
-                height={110}
-                unoptimized
-                className="w-24 h-24 rounded-xl object-cover border"
-              />
-            )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#171B14] via-[#292D23]/60 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#292D23]/70 via-transparent to-transparent" />
 
-            <div className="flex-1">
-              <h1 className="text-3xl font-bold">{business.name}</h1>
-
-              <p className="text-gray-500 mt-1">{business.businessType}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Business Information */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-          {/* About */}
-          <div className="md:col-span-2 bg-white rounded-xl shadow-sm p-6">
-            <h2 className="text-xl font-bold mb-4">About Business</h2>
-
-            <p className="text-gray-600 leading-7 whitespace-pre-line">
-              {business.description || "No description available."}
-            </p>
-
-            {business.specialNotice && (
-              <div className="mt-6 bg-red-50 border border-red-200 rounded-xl p-4">
-                <h3 className="font-bold text-red-600 mb-2">Special Notice</h3>
-
-                <p className="text-gray-700">{business.specialNotice}</p>
-              </div>
-            )}
-          </div>
-
-          {/* Contact Information */}
-          <div className="bg-white rounded-xl shadow-sm p-6 h-fit">
-            <h2 className="text-xl font-bold mb-4">Contact Information</h2>
-
-            <div className="space-y-4">
+        {business.specialNotice && (
+          <div className="animate-notice-reveal absolute right-5 top-5 z-20 w-[calc(100%-2.5rem)] max-w-sm overflow-hidden border-l-4 border-[#B66A42] bg-[#FFFDF5] p-5 shadow-2xl md:right-10 md:top-10">
+            <div className="flex items-center gap-3">
               <div>
-                <p className="text-sm text-gray-500">Address</p>
-                <p className="font-medium"> {business.address}</p>
-              </div>
-
-              <div>
-                <p className="text-sm text-gray-500">Phone Number</p>
-                <p className="font-medium">
-                  {business.phoneNumber || "Not provided"}
+                <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#B66A42]">
+                  Important Notice
                 </p>
               </div>
+            </div>
 
-              <div>
-                <p className="text-sm text-gray-500">Business Type</p>
-                <p className="font-medium">{business.businessType}</p>
+            <p className="mt-4 text-sm leading-6 text-[#292D23]">
+              {business.specialNotice}
+            </p>
+          </div>
+        )}
+
+        {/* Back Button */}
+        <div className="absolute left-0 top-0 z-20 p-5 md:p-10">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 border border-white/30 bg-[#292D23]/50 px-5 py-3 text-sm font-medium text-white shadow-lg backdrop-blur-md transition-all hover:bg-[#788653]"
+          >
+            ← Back to Home
+          </Link>
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 z-10">
+          <div className=" px-5 pb-10 md:px-10 md:pb-16">
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+                {business.logoUrl && (
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden border-2 border-white/80 bg-white shadow-2xl md:h-28 md:w-28">
+                    <Image
+                      src={business.logoUrl}
+                      alt={`${business.name} logo`}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <p className="mt-2 text-xs font-medium tracking-tight text-gray-200 md:text-base">
+                    {business.businessType}
+                  </p>
+                  <h1 className="font-[var(--font-syne)] text-2xl font-extrabold leading-tight text-white drop-shadow-2xl sm:text-4xl md:text-6xl">
+                    {business.name}
+                  </h1>
+                  <p className="whitespace-pre-line text-sm leading-8 text-gray-300 md:text-base">
+                    {business.description || "No description available."}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm text-gray-500 mb-2">Ordering Options</p>
-
-                <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col gap-4 border-t border-white/30 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap gap-3">
                   {business.allowDineIn && (
-                    <span className="bg-green-100 text-green-700 px-3 py-2 rounded-lg text-sm font-medium">
-                      🍽️ Dine-in Available
+                    <span className="border border-white/30 bg-white/15 px-4 py-3 text-sm font-semibold text-white shadow-lg backdrop-blur-md">
+                      Dine-in Available
                     </span>
                   )}
 
                   {business.allowPickup && (
-                    <span className="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg text-sm font-medium">
-                      🛍️ Pickup Available
-                    </span>
-                  )}
-
-                  {!business.allowDineIn && !business.allowPickup && (
-                    <span className="text-red-600 text-sm">
-                      No ordering options available
+                    <span className="border border-[#A8B88A]/50 bg-[#788653]/80 px-4 py-3 text-sm font-semibold text-white shadow-lg backdrop-blur-md">
+                      Pickup Available
                     </span>
                   )}
                 </div>
@@ -130,45 +122,126 @@ async function BusinessDetailsContent({ params }: Props) {
             </div>
           </div>
         </div>
-        {/* Business Menu */}
-        <div className="mt-10 mb-12">
-          <h2 className="text-2xl font-bold mb-6">Our Menu</h2>
+      </section>
 
-          {menuItems.length === 0 ? (
-            <div className="bg-white rounded-xl p-8 text-center">
-              <p className="text-gray-500">
-                No menu items available at the moment.
-              </p>
+      <div className=" px-4 py-10 md:px-8 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-4">
+          <section className="min-w-0 lg:col-span-3">
+            <BusinessMenu
+              menuItems={menuItems}
+              business={{
+                id: business.id,
+                name: business.name,
+                allowDineIn: business.allowDineIn,
+                allowPickup: business.allowPickup,
+              }}
+            />
+          </section>
+
+          <aside className="h-fit border border-gray-100 bg-[#F9FAF7] p-4 shadow-sm lg:sticky lg:top-8 lg:col-span-1 md:p-6">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.25em] text-[#788653]">
+              Get in Touch
+            </p>
+
+            <h2 className="mb-6 font-[var(--font-syne)] text-2xl font-bold text-[#292D23]">
+              Contact Information
+            </h2>
+
+            <div className="space-y-6">
+              {/* Address */}
+              <div className="flex items-start gap-2">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#788653]/10">
+                  <MapPin size={18} className="text-[#788653]" />
+                </div>
+
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    Phone Number
+                  </p>
+
+                  <p className="break-all text-sm font-medium leading-6 text-[#292D23]">
+                    {business.phoneNumber || "Not provided"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Phone */}
+              <div className="flex items-start gap-2">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#788653]/10">
+                  <Phone size={18} className="text-[#788653]" />
+                </div>
+
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    Phone Number
+                  </p>
+
+                  <p className="break-all text-sm font-medium leading-6 text-[#292D23]">
+                    {business.phoneNumber || "Not provided"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Business Type */}
+              <div className="flex items-start gap-2">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#788653]/10">
+                  <Home size={18} className="text-[#788653]" />
+                </div>
+
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    Phone Number
+                  </p>
+
+                  <p className="break-all text-sm font-medium leading-6 text-[#292D23]">
+                    {business.phoneNumber || "Not provided"}
+                  </p>
+                </div>
+              </div>
             </div>
-          ) : (
-            <div className="flex flex-wrap gap-6">
-              {menuItems.map((item) => (
-                <FoodItemCard
-                  key={item.id}
-                  id={item.id}
-                  name={item.name}
-                  description={item.description}
-                  price={Number(item.price)}
-                  imageUrl={item.imageUrl}
-                  restaurantName={business.name}
-                  businessId={business.id}
-                  allowDineIn={business.allowDineIn}
-                  allowPickup={business.allowPickup}
-                />
-              ))}
-            </div>
-          )}
+
+            {business.allowDineIn && (
+              <div className="mt-8 border-t border-gray-200 pt-6">
+                <p className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Want to Dine In?
+                </p>
+
+                <Link
+                  href={`/reservation/${business.id}`}
+                  className="group flex w-full items-center justify-center gap-3 bg-[#292D23] px-5 py-4 text-sm font-bold tracking-widest text-white shadow-md transition-all duration-300 hover:bg-[#788653] hover:shadow-lg"
+                >
+                  RESERVE A TABLE
+                </Link>
+              </div>
+            )}
+          </aside>
         </div>
 
-        {/* Back Button */}
-        <div className="py-8">
-          <Link
-            href="/"
-            className="bg-red-200 hover:bg-red-300 px-5 py-2 rounded-xl inline-block"
-          >
-            ← Back to Home
-          </Link>
-        </div>
+        {/* Bottom CTA - Keep your existing CTA here */}
+      </div>
+
+      <div className=" px-4 md:px-8">
+        {/* Bottom CTA */}
+        <section className="relative mb-12 overflow-hidden bg-[#292D23] px-6 py-10 text-center text-white md:px-12 md:py-12">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#788653]/20 blur-3xl" />
+
+          <div className="relative z-10">
+            <h2 className="font-[var(--font-syne)] text-2xl font-bold md:text-3xl">
+              Hungry? Let's Get Started.
+            </h2>
+
+            <p className="mt-3 text-sm text-gray-300">
+              Explore more restaurants and discover your next favorite meal.
+            </p>
+
+            <Link
+              href="/allBusiness"
+              className="mt-7 inline-block bg-[#788653] px-8 py-4 text-sm font-bold tracking-widest text-white transition-colors hover:bg-[#91A36A]"
+            >
+              EXPLORE MORE BUSINESSES
+            </Link>
+          </div>
+        </section>
       </div>
     </main>
   );
