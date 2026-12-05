@@ -1,3 +1,4 @@
+import "server-only";
 import { getCurrentUser } from "@/lib/getCurrentUser";
 import Navbar from "./Navbar";
 

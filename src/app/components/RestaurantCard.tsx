@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin } from "lucide-react";
+import { MapPin, ArrowRight } from "lucide-react";
 
 type Props = {
   id: string;
@@ -50,9 +50,10 @@ export default function BusinessCard({
           className="px-6 py-2.5 bg-white text-gray-900
       text-sm font-semibold tracking-wide
       hover:bg-[#292D23] hover:text-white
-      transition-all duration-300"
+      transition-all duration-300 flex items-center justify-center gap-2"
         >
-          View More →
+          <span className="text-center">View More</span>
+          <ArrowRight size={18} />
         </button>
       </div>
       <div
