@@ -8,6 +8,8 @@ import {
   ReactNode,
   useCallback,
 } from "react";
+import FloatingCart from "@/app/components/FloatingCart";
+import CartDrawer from "@/app/components/CartDrawer";
 
 export type OrderType = "DINE_IN" | "PICKUP";
 export type CartItem = {
@@ -32,7 +34,7 @@ export type CartBusiness = {
   id: string;
   businessId: string;
   fulfillmentType: OrderType;
-  business: {
+  businessInfo: {
     id: string;
     name: string;
   };
@@ -50,6 +52,9 @@ type CartContextType = {
   removeFromCart: (menuItemId: string) => Promise<void>;
   orderTypes: Record<string, OrderType>;
   setOrderType: (businessId: string, type: OrderType) => void;
+  isCartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -59,6 +64,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [businesses, setBusinesses] = useState<CartBusiness[]>([]);
   const [loading, setLoading] = useState(true);
   const [orderTypes, setOrderTypes] = useState<Record<string, OrderType>>({});
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   const setOrderType = (businessId: string, type: OrderType) => {
     setOrderTypes((previous) => ({
@@ -66,6 +72,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       [businessId]: type,
     }));
   };
+  const openCart = () => setIsCartOpen(true);
+  const closeCart = () => setIsCartOpen(false);
 
   const refreshCart = useCallback(async () => {
     try {
@@ -134,7 +142,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     await refreshCart();
-
+    setIsCartOpen(true);
     return data;
   };
 
@@ -215,9 +223,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
         removeFromCart,
         orderTypes,
         setOrderType,
+        isCartOpen,
+        openCart,
+        closeCart,
       }}
     >
       {children}
+      <FloatingCart />
+      <CartDrawer />
     </CartContext.Provider>
   );
 }

@@ -1,17 +1,17 @@
 import Link from "next/link";
 
-import NavbarWrapper from "./components/NavbarWrapper";
-import Category from "./components/Category";
-import RestroCard from "./components/RestaurantCard";
-import FoodItemCard from "./components/FoodItemCard";
-import Footer from "./components/Footer";
+import NavbarWrapper from "../components/NavbarWrapper";
+// import Category from "./components/Category";
+import RestroCard from "../components/RestaurantCard";
+import FoodItemCard from "../components/FoodItemCard";
+import Footer from "../components/Footer";
 import { getLandingPageMenuItems } from "@/actions/MenuItemAction";
 import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
 import { Suspense } from "react";
-import Skeleton from "./components/Skeleton";
-import OrderTypeSelector from "./components/OrderTypeSelector";
+import Skeleton from "../components/Skeleton";
+import OrderTypeSelector from "../components/OrderTypeSelector";
 
-import Hero from "./components/Hero";
+import Hero from "../components/Hero";
 
 const categories = [
   {
@@ -223,7 +223,6 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-
       <Footer />
     </div>
   );
