@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Suspense } from "react";
 
 type Props = {
   params: Promise<{
@@ -11,6 +12,20 @@ type Props = {
 export default async function ReservationConfirmation({ params }: Props) {
   const { bookingCode } = await params;
 
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <p className="text-gray-500">Loading reservation...</p>
+        </div>
+      }
+    >
+      <ReservationDetails bookingCode={bookingCode} />
+    </Suspense>
+  );
+}
+
+async function ReservationDetails({ bookingCode }: { bookingCode: string }) {
   const reservation = await prisma.reservation.findUnique({
     where: {
       bookingCode,

@@ -198,7 +198,7 @@ async function BusinessDetailsContent({ params }: Props) {
                 </p>
 
                 <Link
-                  href={`/reservation/${business.id}`}
+                  href={`/info/${business.id}/reserve`}
                   className="group flex w-full items-center justify-center gap-3 bg-[#292D23] px-5 py-4 text-sm font-bold tracking-widest text-white shadow-md transition-all duration-300 hover:bg-[#788653] hover:shadow-lg"
                 >
                   RESERVE A TABLE
