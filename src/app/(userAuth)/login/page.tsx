@@ -66,7 +66,7 @@ export default function LoginPage() {
 
         <p className="text-center text-gray-500">Sign in to your account</p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
           <div className="relative w-full">
             <input
               type="text"
@@ -75,14 +75,12 @@ export default function LoginPage() {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder=" "
-              className="peer w-full border border-gray-300 p-3 pt-5 outline-none focus:border-black focus:ring-1 focus:ring-black"
+              className="peer w-full border border-gray-300 p-3 pt-5 outline-none focus:border-[#788653] focus:ring-1 focus:ring-[#788653]"
             />
 
             <label
               htmlFor="identifier"
-              className="absolute left-3 top-1/2 -translate-y-1/2 cursor-text text-gray-500 transition-all duration-200
-    peer-focus:-top-2 peer-focus:left-2 peer-focus:bg-white peer-focus:px-1 peer-focus:text-xs peer-focus:text-black
-    peer-[:not(:placeholder-shown)]:-top-2 peer-[:not(:placeholder-shown)]:left-2 peer-[:not(:placeholder-shown)]:bg-white peer-[:not(:placeholder-shown)]:px-1 peer-[:not(:placeholder-shown)]:text-xs"
+              className="absolute left-3 top-1/2 -translate-y-1/2 cursor-text text-gray-500 transition-all duration-200    peer-focus:-top-2 peer-focus:left-2 peer-focus:bg-white peer-focus:px-1 peer-focus:text-xs peer-focus:text-black peer-[:not(:placeholder-shown)]:-top-2 peer-[:not(:placeholder-shown)]:left-2 peer-[:not :placeholder-shown)]:bg-white peer-[:not(:placeholder-shown)]:px-1 peer-[:not(:placeholder-shown)]:text-xs"
             >
               Email or Phone Number
             </label>
@@ -96,7 +94,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder=" "
-              className="peer w-full border border-gray-300 p-3 pt-5 outline-none focus:border-black focus:ring-1 focus:ring-black"
+              className="peer w-full border border-gray-300 p-3 pt-5 outline-none focus:border-[#788653] focus:ring-1 focus:ring-[#788653]"
             />
 
             <label
@@ -132,7 +130,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full  bg-black p-3 font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+            className="w-full  bg-[#788653] px-8 py-4 text-white whitespace-nowrap md:text-xl font-semibold shadow-lg hover:bg-[#292D23] hover:shadow-2xl transition-colors tracking-widest disabled:opacity-50"
           >
             {loading ? "Signing In..." : "Sign In"}
           </button>
@@ -142,7 +140,7 @@ export default function LoginPage() {
           Don't have an account?{" "}
           <Link
             href="/signup"
-            className="font-semibold text-black hover:underline"
+            className="font-semibold text-[#292D23] hover:underline"
           >
             Sign Up
           </Link>

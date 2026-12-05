@@ -1,5 +1,4 @@
 import Link from "next/link";
-
 import NavbarWrapper from "../components/NavbarWrapper";
 // import Category from "./components/Category";
 import RestroCard from "../components/RestaurantCard";
