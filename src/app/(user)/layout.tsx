@@ -1,4 +1,6 @@
 import { CartProvider } from "@/context/CardContext";
+import NavbarWrapper from "../components/NavbarWrapper";
+import { Suspense } from "react";
 export default function UserLayout({
   children,
 }: {
@@ -6,8 +8,11 @@ export default function UserLayout({
 }) {
   return (
     <CartProvider>
-      <div className="min-h-screen">
-        <main>{children}</main>
+      <div className="min-h-screen flex flex-col">
+        <Suspense fallback={<div className="h-20 w-full bg-white" />}>
+          <NavbarWrapper />
+        </Suspense>
+        <main className="flex-1 min-h-0">{children}</main>{" "}
       </div>
     </CartProvider>
   );

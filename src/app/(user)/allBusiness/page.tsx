@@ -1,15 +1,12 @@
 import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
 import Link from "next/link";
-import Search from "../components/search/BusinessSearch";
-import NavbarWrapper from "../components/NavbarWrapper";
-
+import BusinessSearch from "@/app/components/search/BusinessSearch";
 export default async function AllBusinessesPage() {
   const result = await getPublicBusinessInfo();
   const businesses = result.businesses;
 
   return (
     <main className="min-h-screen bg-white">
-      <NavbarWrapper />
       <section className="px-4 py-12 md:px-8 md:py-16">
         <div className="">
           <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -52,7 +49,7 @@ export default async function AllBusinessesPage() {
               </Link>
             </div>
           ) : (
-            <Search businesses={businesses} />
+            <BusinessSearch businesses={businesses} />
           )}
         </div>
       </section>

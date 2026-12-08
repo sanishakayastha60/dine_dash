@@ -30,7 +30,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative min-h-screen w-full overflow-hidden bg-[#F7F7F2]">
+    <section className="relative min-h-[calc(100vh-80px)] w-full overflow-hidden bg-[#F7F7F2]">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute inset-0 bg-[#F7F7F2]" />
 

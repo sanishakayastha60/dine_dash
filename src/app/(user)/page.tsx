@@ -1,5 +1,4 @@
 import Link from "next/link";
-import NavbarWrapper from "../components/NavbarWrapper";
 // import Category from "./components/Category";
 import RestroCard from "../components/RestaurantCard";
 import FoodItemCard from "../components/FoodItemCard";
@@ -125,13 +124,8 @@ async function BusinessSection() {
 
 export default async function Home() {
   return (
-    <div className="relative min-h-screen">
-      <div className="fixed top-0 left-0 w-full z-50">
-        <Suspense fallback={<div className="h-20 bg-white" />}>
-          <NavbarWrapper />
-        </Suspense>
-      </div>
-      <main className="relative min-h-screen w-full overflow-hidden bg-white">
+    <div className="relative h-full">
+      <main className="relative w-full min-h-full overflow-hidden bg-white">
         <Hero />
       </main>
       {/* <section className="pt-8 px-4 md:pt-16 md:px-8">
