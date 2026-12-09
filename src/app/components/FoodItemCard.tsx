@@ -24,6 +24,8 @@ export default function FoodItemCard({
   imageUrl,
   restaurantName,
   businessId,
+  allowDineIn,
+  allowPickup,
 }: Props) {
   const { data: session } = useSession();
   const isLoggedIn = !!session?.user;
@@ -46,6 +48,8 @@ export default function FoodItemCard({
         imageUrl,
         businessId,
         restaurantName,
+        allowDineIn,
+        allowPickup,
       });
 
       setSuccess(true);
@@ -126,11 +130,11 @@ export default function FoodItemCard({
                 )}
               </button>
             ) : (
-              <div className="flex items-center gap-3 rounded-lg border border-[#292D23] bg-[#292D23]/10 px-2 py-1.5">
+              <div className="flex items-center gap-3  border border-[#292D23] bg-[#292D23]/10 px-2 py-1.5">
                 <button
                   disabled={processing}
                   onClick={() => handleQuantity(quantity - 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-lg font-bold text-[#292D23] shadow-sm hover:bg-[#292D23]/60 disabled:opacity-50"
+                  className="flex h-7 w-7 items-center justify-center bg-white text-lg font-bold text-[#292D23] shadow-sm hover:bg-[#292D23]/60 disabled:opacity-50"
                 >
                   <Minus size={20} />
                 </button>
@@ -142,7 +146,7 @@ export default function FoodItemCard({
                 <button
                   disabled={processing}
                   onClick={() => handleQuantity(quantity + 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-md bg-[#292D23] text-lg font-bold text-white hover:bg-[#292D23]/40 disabled:opacity-50"
+                  className="flex h-7 w-7 items-center justify-center  bg-[#292D23] text-lg font-bold text-white hover:bg-[#292D23]/40 disabled:opacity-50"
                 >
                   <Plus size={20} />
                 </button>

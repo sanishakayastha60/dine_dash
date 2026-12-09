@@ -129,7 +129,7 @@ export default function Navbar({ user }: NavbarProps) {
   };
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white shadow-sm backdrop-blur-md">
+    <nav className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white shadow-sm ">
       <div className="mx-auto px-6">
         <div className="h-20 flex items-center justify-between ">
           <Link
@@ -225,22 +225,6 @@ export default function Navbar({ user }: NavbarProps) {
                       </Link>
                     ))}
                     <div>
-                      {isCustomer && (
-                        <button
-                          type="button"
-                          onClick={() => setNotificationsOpen((prev) => !prev)}
-                          className="relative flex h-10 w-10 items-center justify-center border border-gray-200 text-[#292D23] hover:border-[#788653] hover:text-[#788653]"
-                          aria-label={`Notifications (${unreadCount} unread)`}
-                        >
-                          <Bell size={21} />
-
-                          {unreadCount > 0 && (
-                            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-                              {unreadCount > 99 ? "99+" : unreadCount}
-                            </span>
-                          )}
-                        </button>
-                      )}
                       <Link
                         href="/login"
                         className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
@@ -256,6 +240,23 @@ export default function Navbar({ user }: NavbarProps) {
                 </div>
               </div>
             </div>
+            {/* Notification Icon */}
+            {isCustomer && (
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen((prev) => !prev)}
+                className="relative flex h-10 w-10 shrink-0 items-center justify-center  text-[#292D23] transition hover:border-[#788653] hover:text-[#788653]"
+                aria-label={`Notifications (${unreadCount} unread)`}
+              >
+                <Bell size={21} />
+
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
             {user ? (
               <div className="relative">
                 <button
@@ -481,12 +482,12 @@ export default function Navbar({ user }: NavbarProps) {
         <>
           {/* Background overlay */}
           <div
-            className="fixed inset-0 z-[60] bg-black/30 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-[2px]"
             onClick={() => setNotificationsOpen(false)}
           />
 
           {/* Notification popup */}
-          <div className="fixed right-4 top-24 z-[70] w-[380px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl">
+          <div className="fixed right-4 top-24 z-[110] w-[380px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl">
             {/* Header */}
             <div className="flex items-center justify-between border-b p-4">
               <div>

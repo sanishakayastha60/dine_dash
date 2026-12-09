@@ -53,6 +53,8 @@ type GuestItemDetails = {
   imageUrl: string | null;
   businessId: string;
   restaurantName: string;
+  allowDineIn: boolean;
+  allowPickup: boolean;
 };
 
 type CartContextType = {
@@ -228,6 +230,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
         throw new Error("Food item details are required");
       }
 
+      const newItem: CartItem = {
+        id: `guest-${menuItemId}`,
+        menuItemId,
+        quantity: 1,
+        menuItem: {
+          id: menuItemId,
+          name: details.name,
+          description: details.description,
+          price: details.price,
+          imageUrl: details.imageUrl,
+          isAvailable: true,
+          business: {
+            id: details.businessId,
+            name: details.restaurantName,
+            allowDineIn: details.allowDineIn,
+            allowPickup: details.allowPickup,
+          },
+        },
+      };
+
       setGuestCart((previous) => {
         const existing = previous.find(
           (item) => item.menuItemId === menuItemId,
@@ -245,26 +267,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           );
         }
 
-        return [
-          ...previous,
-          {
-            id: `guest-${menuItemId}`,
-            menuItemId,
-            quantity: 1,
-            menuItem: {
-              id: menuItemId,
-              name: details.name,
-              description: details.description,
-              price: details.price,
-              imageUrl: details.imageUrl,
-              isAvailable: true,
-              business: {
-                id: details.businessId,
-                name: details.restaurantName,
-              },
-            },
-          },
-        ];
+        return [...previous, newItem];
       });
 
       setIsCartOpen(true);

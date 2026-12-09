@@ -325,7 +325,6 @@ export async function getPublicBusinessInfo() {
       where: {
         isVerified: true,
       },
-      take: 4,
       select: {
         id: true,
         name: true,

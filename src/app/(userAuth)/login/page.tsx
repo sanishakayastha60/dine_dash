@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { getSession, signIn } from "next-auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,6 +12,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const searchParams = useSearchParams();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +37,17 @@ export default function LoginPage() {
         const session = await getSession();
         switch (session?.user?.role) {
           case "USER":
-            router.replace("/");
+            const callbackUrl = searchParams.get("callbackUrl");
+
+            // Only allow internal checkout redirects.
+            const destination =
+              callbackUrl &&
+              callbackUrl.startsWith("/checkout?") &&
+              !callbackUrl.startsWith("//")
+                ? callbackUrl
+                : "/";
+
+            router.replace(destination);
             break;
           case "BUSINESS":
             router.replace("/business");

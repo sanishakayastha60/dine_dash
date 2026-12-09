@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import RestroCard from "../RestaurantCard";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon, SlidersHorizontal, X } from "lucide-react";
 
 interface Business {
   id: string;
@@ -22,9 +22,11 @@ export default function BusinessSearch({
   businesses: Business[];
 }) {
   const [search, setSearch] = useState("");
+  const [businessType, setBusinessType] = useState("ALL");
+  const [fulfillment, setFulfillment] = useState("ALL");
 
-  const filteredBusinesses = businesses.filter((business) =>
-    [
+  const filteredBusinesses = businesses.filter((business) => {
+    const searchMatch = [
       business.name,
       business.description,
       business.address,
@@ -32,12 +34,32 @@ export default function BusinessSearch({
     ]
       .join(" ")
       .toLowerCase()
-      .includes(search.toLowerCase()),
-  );
+      .includes(search.toLowerCase());
+
+    const typeMatch =
+      businessType === "ALL" || business.businessType === businessType;
+
+    const fulfillmentMatch =
+      fulfillment === "ALL" ||
+      (fulfillment === "DINE_IN" && business.allowDineIn) ||
+      (fulfillment === "PICKUP" && business.allowPickup);
+
+    return searchMatch && typeMatch && fulfillmentMatch;
+  });
+
+  const activeFilters =
+    (businessType !== "ALL" ? 1 : 0) + (fulfillment !== "ALL" ? 1 : 0);
+
+  const clearFilters = () => {
+    setSearch("");
+    setBusinessType("ALL");
+    setFulfillment("ALL");
+  };
 
   return (
     <>
-      <div className="mb-10">
+      {/* Search */}
+      <div className="mb-6">
         <div className="relative group">
           <input
             type="text"
@@ -49,40 +71,119 @@ export default function BusinessSearch({
 
           <SearchIcon
             size={21}
-            className="absolute left-5 top-1/2 -translate-y-1/2 text-[#788653] transition-transform duration-300 group-focus-within:scale-110"
+            className="absolute left-5 top-1/2 -translate-y-1/2 text-[#788653]"
           />
 
           {search && (
             <button
               type="button"
               onClick={() => setSearch("")}
-              className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-[#292D23]"
+              className="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#292D23]"
               aria-label="Clear search"
             >
-              ✕
+              <X size={18} />
             </button>
           )}
         </div>
       </div>
 
-      {/* Business Cards */}
+      {/* Filters */}
+      <div className="mb-10 border border-gray-200 bg-[#F9FAF7] p-5 md:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal size={19} className="text-[#788653]" />
 
+            <h3 className="font-bold text-[#292D23]">Filter Businesses</h3>
+
+            {activeFilters > 0 && (
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#788653] text-xs font-bold text-white">
+                {activeFilters}
+              </span>
+            )}
+          </div>
+
+          {(activeFilters > 0 || search) && (
+            <button
+              onClick={clearFilters}
+              className="flex items-center gap-1 text-sm font-semibold text-[#788653] hover:text-[#292D23]"
+            >
+              <X size={15} />
+              Clear All
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {/* Business Type */}
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-500">
+              Business Type
+            </label>
+
+            <select
+              value={businessType}
+              onChange={(e) => setBusinessType(e.target.value)}
+              className="w-full border border-gray-200 bg-white px-4 py-3 text-sm text-[#292D23] outline-none focus:border-[#788653]"
+            >
+              <option value="ALL">All Business Types</option>
+              <option value="RESTAURANT">Restaurant</option>
+              <option value="CLOUD_KITCHEN">Cloud Kitchen</option>
+              <option value="BAKERY">Bakery</option>
+              <option value="CAFE">Cafe</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
+          {/* Fulfillment */}
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-500">
+              Ordering Option
+            </label>
+
+            <select
+              value={fulfillment}
+              onChange={(e) => setFulfillment(e.target.value)}
+              className="w-full border border-gray-200 bg-white px-4 py-3 text-sm text-[#292D23] outline-none focus:border-[#788653]"
+            >
+              <option value="ALL">All Ordering Options</option>
+              <option value="DINE_IN">Dine-in Available</option>
+              <option value="PICKUP">Pickup Available</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Results Count */}
+      <div className="mb-6 flex items-center justify-between">
+        <p className="text-sm text-gray-500">
+          Showing{" "}
+          <span className="font-bold text-[#292D23]">
+            {filteredBusinesses.length}
+          </span>{" "}
+          of {businesses.length} businesses
+        </p>
+      </div>
+
+      {/* Business Cards */}
       {filteredBusinesses.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="mb-4 flex h-16 w-16 items-center justify-center bg-[#788653]/10 text-3xl">
             🍽️
           </div>
+
           <h3 className="font-[var(--font-syne)] text-xl font-bold text-[#292D23]">
             No Businesses Found
           </h3>
+
           <p className="mt-2 text-sm text-gray-500">
-            No businesses found matching "{search}".
+            Try changing your search or filters.
           </p>
+
           <button
-            onClick={() => setSearch("")}
+            onClick={clearFilters}
             className="mt-5 bg-[#292D23] px-6 py-3 text-xs font-bold tracking-widest text-white transition-colors hover:bg-[#788653]"
           >
-            CLEAR SEARCH
+            CLEAR FILTERS
           </button>
         </div>
       ) : (

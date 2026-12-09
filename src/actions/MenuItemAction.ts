@@ -209,6 +209,7 @@ export async function getAllPublicMenuItems() {
   try {
     const menuItems = await prisma.menuItem.findMany({
       where: {
+        isAvailable: true,
         business: {
           isVerified: true,
         },
@@ -226,6 +227,8 @@ export async function getAllPublicMenuItems() {
             name: true,
             address: true,
             logoUrl: true,
+            allowDineIn: true,
+            allowPickup: true,
           },
         },
       },
