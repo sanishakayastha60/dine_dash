@@ -62,7 +62,8 @@ export async function POST(request: Request) {
       !Number.isInteger(quantity) ||
       quantity < 1 ||
       quantity > 99 ||
-      !["DINE_IN", "PICKUP"].includes(fulfillmentType)
+      (fulfillmentType !== undefined &&
+        !["DINE_IN", "PICKUP"].includes(fulfillmentType))
     ) {
       return NextResponse.json(
         { message: "Invalid menu item or quantity" },
@@ -125,21 +126,21 @@ export async function POST(request: Request) {
         },
       });
 
-      const existingPreference = await tx.cartBusiness.findUnique({
-        where: {
-          cartId_businessId: {
-            cartId: cart.id,
-            businessId: menuItem.businessId,
-          },
-        },
-      });
+      // const existingPreference = await tx.cartBusiness.findUnique({
+      //   where: {
+      //     cartId_businessId: {
+      //       cartId: cart.id,
+      //       businessId: menuItem.businessId,
+      //     },
+      //   },
+      // });
 
-      if (
-        existingPreference &&
-        existingPreference.fulfillmentType !== fulfillmentType
-      ) {
-        throw new Error("ORDER_TYPE_MISMATCH");
-      }
+      // if (
+      //   existingPreference &&
+      //   existingPreference.fulfillmentType !== fulfillmentType
+      // ) {
+      //   throw new Error("ORDER_TYPE_MISMATCH");
+      // }
 
       const existingItem = await tx.cartItem.findUnique({
         where: {
@@ -157,24 +158,26 @@ export async function POST(request: Request) {
         throw new Error("MAX_QUANTITY_EXCEEDED");
       }
 
-      await tx.cartBusiness.upsert({
-        where: {
-          cartId_businessId: {
+      if (fulfillmentType) {
+        await tx.cartBusiness.upsert({
+          where: {
+            cartId_businessId: {
+              cartId: cart.id,
+              businessId: menuItem.businessId,
+            },
+          },
+          create: {
+            id: randomUUID(),
             cartId: cart.id,
             businessId: menuItem.businessId,
+            fulfillmentType,
+            updatedAt: new Date(),
           },
-        },
-        create: {
-          id: randomUUID(),
-          cartId: cart.id,
-          businessId: menuItem.businessId,
-          fulfillmentType,
-          updatedAt: now,
-        },
-        update: {
-          updatedAt: now,
-        },
-      });
+          update: {
+            updatedAt: new Date(),
+          },
+        });
+      }
 
       return tx.cartItem.upsert({
         where: {
@@ -218,15 +221,15 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
-      if (error.message === "ORDER_TYPE_MISMATCH") {
-        return NextResponse.json(
-          {
-            message:
-              "You have already selected a different ordering type for this restaurant.",
-          },
-          { status: 409 },
-        );
-      }
+      // if (error.message === "ORDER_TYPE_MISMATCH") {
+      //   return NextResponse.json(
+      //     {
+      //       message:
+      //         "You have already selected a different ordering type for this restaurant.",
+      //     },
+      //     { status: 409 },
+      //   );
+      // }
     }
 
     console.error("ADD TO CART ERROR:", error);

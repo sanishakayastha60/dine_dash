@@ -1,6 +1,6 @@
 "use client";
 
-import { useCart } from "@/context/CardContext";
+import { useCart } from "@/context/CartContext";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { X, Plus, Minus, Trash2, ShoppingBag } from "lucide-react";
@@ -10,6 +10,7 @@ export default function CartDrawer() {
     cart,
     businesses,
     loading,
+    isGuest,
     isCartOpen,
     closeCart,
     updateQuantity,
@@ -22,6 +23,15 @@ export default function CartDrawer() {
 
   const handleCheckout = (businessId: string) => {
     closeCart();
+
+    if (isGuest) {
+      router.push(
+        `/login?callbackUrl=${encodeURIComponent(
+          `/checkout?businessId=${businessId}`,
+        )}`,
+      );
+      return;
+    }
 
     router.push(`/checkout?businessId=${encodeURIComponent(businessId)}`);
   };
@@ -59,6 +69,33 @@ export default function CartDrawer() {
             <X size={20} />
           </button>
         </div>
+        {isGuest && cart.length > 0 && (
+          <div className="mx-5 mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
+            <div className="flex gap-3">
+              <span className="text-xl">⚠️</span>
+
+              <div>
+                <h3 className="font-bold text-amber-900">Shopping as Guest</h3>
+
+                <p className="mt-1 text-sm text-amber-800">
+                  Your cart is temporarily saved on this device. Please sign in
+                  or create an account to keep your cart. Your cart may be lost
+                  if you clear your browser data or use another device.
+                </p>
+
+                <button
+                  onClick={() => {
+                    closeCart();
+                    router.push("/login");
+                  }}
+                  className="mt-3 font-bold text-sm text-[#788653] underline"
+                >
+                  Sign In Now
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Items */}
         <div className="flex-1 overflow-y-auto p-5">
@@ -107,7 +144,9 @@ export default function CartDrawer() {
                       <p className="text-xs text-gray-500 mt-1">
                         {business.fulfillmentType === "DINE_IN"
                           ? "Dine In"
-                          : "Pickup"}
+                          : business.fulfillmentType === "PICKUP"
+                            ? "Pickup"
+                            : "Order preference selected at checkout"}
                       </p>
                     </div>
 

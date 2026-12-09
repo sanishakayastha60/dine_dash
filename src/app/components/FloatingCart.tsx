@@ -1,7 +1,7 @@
 "use client";
 
 import { ShoppingCart } from "lucide-react";
-import { useCart } from "@/context/CardContext";
+import { useCart } from "@/context/CartContext";
 
 export default function FloatingCart() {
   const { openCart, totalItems, isCartOpen } = useCart();

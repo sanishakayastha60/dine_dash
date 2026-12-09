@@ -10,7 +10,7 @@ import {
 } from "react";
 import FloatingCart from "@/app/components/FloatingCart";
 import CartDrawer from "@/app/components/CartDrawer";
-
+import { useSession } from "next-auth/react";
 export type OrderType = "DINE_IN" | "PICKUP";
 export type CartItem = {
   id: string;
@@ -47,7 +47,7 @@ type CartContextType = {
   totalItems: number;
   totalPrice: number;
   refreshCart: () => Promise<void>;
-  addToCart: (menuItemId: string, fulfillmentType: OrderType) => Promise<void>;
+  addToCart: (menuItemId: string) => Promise<void>;
   updateQuantity: (menuItemId: string, quantity: number) => Promise<void>;
   removeFromCart: (menuItemId: string) => Promise<void>;
   orderTypes: Record<string, OrderType>;
@@ -56,15 +56,20 @@ type CartContextType = {
   openCart: () => void;
   closeCart: () => void;
 };
+const GUEST_CART_KEY = "guest-food-cart";
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export async function CartProvider({ children }: { children: ReactNode }) {
+  const { data: session, status } = useSession();
+
+  const isGuest = status === "unauthenticated";
   const [cart, setCart] = useState<CartItem[]>([]);
   const [businesses, setBusinesses] = useState<CartBusiness[]>([]);
   const [loading, setLoading] = useState(true);
   const [orderTypes, setOrderTypes] = useState<Record<string, OrderType>>({});
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [guestCart, setGuestCart] = useState<CartItem[]>([]);
 
   const setOrderType = (businessId: string, type: OrderType) => {
     setOrderTypes((previous) => ({
@@ -115,7 +120,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     refreshCart();
   }, [refreshCart]);
 
-  const addToCart = async (menuItemId: string, fulfillmentType: OrderType) => {
+  useEffect(() => {
+    if (status !== "unauthenticated") return;
+
+    const savedCart = localStorage.getItem(GUEST_CART_KEY);
+
+    if (savedCart) {
+      try {
+        setGuestCart(JSON.parse(savedCart));
+      } catch {
+        localStorage.removeItem(GUEST_CART_KEY);
+      }
+    }
+
+    setLoading(false);
+  }, [status]);
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      localStorage.setItem(GUEST_CART_KEY, JSON.stringify(guestCart));
+    }
+  }, [guestCart, status]);
+  const addToCart = async (menuItemId: string) => {
     const response = await fetch("/api/cart", {
       method: "POST",
       headers: {
@@ -124,7 +149,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({
         menuItemId,
         quantity: 1,
-        fulfillmentType,
       }),
     });
 
