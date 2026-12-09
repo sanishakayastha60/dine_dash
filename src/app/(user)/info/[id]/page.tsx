@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Phone, Home } from "lucide-react";
-import NavbarWrapper from "@/app/components/NavbarWrapper";
 
 type Props = {
   params: Promise<{
@@ -36,7 +35,6 @@ async function BusinessDetailsContent({ params }: Props) {
   return (
     <main className="min-h-screen bg-white">
       {/* Business Hero Header */}
-      <NavbarWrapper />
       <section className="relative h-[450px] w-full overflow-hidden bg-[#292D23] md:h-[550px]">
         {/* Main Cover Image */}
         <Image

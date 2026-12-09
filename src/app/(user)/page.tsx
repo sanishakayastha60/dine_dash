@@ -1,17 +1,15 @@
 import Link from "next/link";
-
-import NavbarWrapper from "./components/NavbarWrapper";
-import Category from "./components/Category";
-import RestroCard from "./components/RestaurantCard";
-import FoodItemCard from "./components/FoodItemCard";
-import Footer from "./components/Footer";
+// import Category from "./components/Category";
+import RestroCard from "../components/RestaurantCard";
+import FoodItemCard from "../components/FoodItemCard";
+import Footer from "../components/Footer";
 import { getLandingPageMenuItems } from "@/actions/MenuItemAction";
 import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
 import { Suspense } from "react";
-import Skeleton from "./components/Skeleton";
-import OrderTypeSelector from "./components/OrderTypeSelector";
+import Skeleton from "../components/Skeleton";
+import OrderTypeSelector from "../components/OrderTypeSelector";
 
-import Hero from "./components/Hero";
+import Hero from "../components/Hero";
 
 const categories = [
   {
@@ -126,13 +124,8 @@ async function BusinessSection() {
 
 export default async function Home() {
   return (
-    <div className="relative min-h-screen">
-      <div className="fixed top-0 left-0 w-full z-50">
-        <Suspense fallback={<div className="h-20 bg-white" />}>
-          <NavbarWrapper />
-        </Suspense>
-      </div>
-      <main className="relative min-h-screen w-full overflow-hidden bg-white">
+    <div className="relative h-full">
+      <main className="relative w-full min-h-full overflow-hidden bg-white">
         <Hero />
       </main>
       {/* <section className="pt-8 px-4 md:pt-16 md:px-8">
@@ -223,7 +216,6 @@ export default async function Home() {
           </Link>
         </div>
       </section>
-
       <Footer />
     </div>
   );

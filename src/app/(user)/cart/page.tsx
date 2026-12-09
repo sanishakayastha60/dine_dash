@@ -1,6 +1,6 @@
 "use client";
 
-import { useCart } from "@/context/CardContext";
+import { useCart } from "@/context/CartContext";
 import Link from "next/link";
 import Image from "next/image";
 

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ReservationForm from "@/app/components/ReservationForm";
 
 type Props = {
@@ -6,7 +7,21 @@ type Props = {
   }>;
 };
 
-export default async function ReservationPage({ params }: Props) {
+export default function ReservationPage({ params }: Props) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-gray-50 py-10 px-4 flex items-center justify-center">
+          <p className="text-gray-500">Loading reservation form...</p>
+        </main>
+      }
+    >
+      <ReservationContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ReservationContent({ params }: Props) {
   const { id } = await params;
 
   return (

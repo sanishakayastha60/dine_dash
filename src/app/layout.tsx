@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Syne, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Providers from "./components/providers";
-import { CartProvider } from "@/context/CardContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,11 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {/* <Navbar /> */}
-        <Providers>
-          <CartProvider>{children}</CartProvider>
-        </Providers>
-        {/* <Footer /> */}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
