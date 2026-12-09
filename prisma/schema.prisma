@@ -207,7 +207,8 @@ model Order {
   orderNumber   String          @unique
   userId        String
   customerName  String
-  customerPhone String
+  customerEmail String?
+  customerPhone String?
   totalAmount   Decimal         @db.Decimal(10, 2)
   paymentMethod PaymentMethod   @default(CASH)
   paymentStatus PaymentStatus   @default(PENDING)

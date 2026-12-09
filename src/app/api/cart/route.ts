@@ -174,6 +174,7 @@ export async function POST(request: Request) {
             updatedAt: new Date(),
           },
           update: {
+            fulfillmentType,
             updatedAt: new Date(),
           },
         });
