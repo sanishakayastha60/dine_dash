@@ -30,6 +30,8 @@ export type CartItem = {
     business: {
       id: string;
       name: string;
+      allowDineIn: boolean;
+      allowPickup: boolean;
     };
   };
 };
@@ -375,7 +377,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return Array.from(groups.values());
   }, [cart, serverBusinesses]);
 
-  const setOrderType = (businessId: string, type: OrderType) => {
+  const setOrderType = async (businessId: string, type: OrderType) => {
+    const response = await fetch("/api/cart/fulfillment", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        businessId,
+        fulfillmentType: type,
+      }),
+    });
+
+    const text = await response.text();
+
+    let data;
+
+    try {
+      data = JSON.parse(text);
+    } catch {
+      console.error("Fulfillment API returned HTML:", text);
+      throw new Error("Invalid server response");
+    }
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to update order type");
+    }
+
     setOrderTypes((previous) => ({
       ...previous,
       [businessId]: type,

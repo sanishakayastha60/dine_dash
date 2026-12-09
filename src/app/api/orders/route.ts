@@ -7,6 +7,7 @@ import { z } from "zod";
 
 const checkoutSchema = z.object({
   customerName: z.string().trim().min(2).max(80).optional(),
+  customerEmail: z.string().email().optional(),
   customerPhone: z.string().trim().min(7).max(20).optional(),
 });
 
@@ -33,21 +34,31 @@ export async function POST(request: Request) {
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      // Customer information
       const customer = await tx.user.findUnique({
         where: { id: user.id },
-        select: { name: true, phone: true },
+        select: {
+          name: true,
+          email: true,
+          phone: true,
+        },
       });
 
-      if (!customer) throw new Error("CUSTOMER_NOT_FOUND");
+      if (!customer) {
+        throw new Error("CUSTOMER_NOT_FOUND");
+      }
 
       const customerName = validation.data.customerName || customer.name;
 
+      const customerEmail = validation.data.customerEmail || customer.email;
+
       const customerPhone = validation.data.customerPhone || customer.phone;
 
-      if (!customerName || !customerPhone) {
+      if (!customerName || !customerEmail) {
         throw new Error("CUSTOMER_INFORMATION_REQUIRED");
       }
 
+      // Fetch cart
       const cart = await tx.cart.findUnique({
         where: { userId: user.id },
         include: {
@@ -68,6 +79,7 @@ export async function POST(request: Request) {
         throw new Error("CART_EMPTY");
       }
 
+      // Check availability
       const unavailableItems = cart.cartItem.filter(
         (item) => !item.menuItem.isAvailable,
       );
@@ -76,7 +88,7 @@ export async function POST(request: Request) {
         throw new Error("ITEMS_UNAVAILABLE");
       }
 
-      // Group cart items by restaurant
+      // Group items by restaurant
       const groupedItems = new Map<string, typeof cart.cartItem>();
 
       for (const item of cart.cartItem) {
@@ -89,32 +101,75 @@ export async function POST(request: Request) {
         groupedItems.set(businessId, existing);
       }
 
-      // Create restaurant groups with fulfillment preferences
-      const restaurantGroups = Array.from(groupedItems.entries()).map(
-        ([businessId, items]) => {
-          const preference = cart.cartBusiness.find(
-            (business) => business.businessId === businessId,
-          );
+      // Resolve fulfillment type for every restaurant
+      const restaurantGroups = [];
 
-          if (!preference) {
+      for (const [businessId, items] of groupedItems.entries()) {
+        const business = items[0].menuItem.business;
+
+        const preference = cart.cartBusiness.find(
+          (entry) => entry.businessId === businessId,
+        );
+
+        let fulfillmentType = preference?.fulfillmentType;
+
+        // Automatically select when only one option is available
+        if (!fulfillmentType) {
+          if (business.allowDineIn && !business.allowPickup) {
+            fulfillmentType = "DINE_IN";
+          } else if (!business.allowDineIn && business.allowPickup) {
+            fulfillmentType = "PICKUP";
+          } else if (business.allowDineIn && business.allowPickup) {
             throw new Error("FULFILLMENT_NOT_FOUND");
+          } else {
+            throw new Error("RESTAURANT_UNAVAILABLE");
           }
+        }
 
-          const restaurantTotal = items.reduce((total, item) => {
-            const price = new Prisma.Decimal(item.menuItem.price.toString());
+        // Validate saved preference
+        if (
+          (fulfillmentType === "DINE_IN" && !business.allowDineIn) ||
+          (fulfillmentType === "PICKUP" && !business.allowPickup)
+        ) {
+          throw new Error("INVALID_FULFILLMENT");
+        }
 
-            return total.plus(price.mul(item.quantity));
-          }, new Prisma.Decimal(0));
-
-          return {
+        // Save automatically selected preference
+        await tx.cartBusiness.upsert({
+          where: {
+            cartId_businessId: {
+              cartId: cart.id,
+              businessId,
+            },
+          },
+          create: {
+            id: randomUUID(),
+            cartId: cart.id,
             businessId,
-            fulfillmentType: preference.fulfillmentType,
-            items,
-            totalAmount: restaurantTotal,
-          };
-        },
-      );
+            fulfillmentType,
+            updatedAt: new Date(),
+          },
+          update: {
+            fulfillmentType,
+            updatedAt: new Date(),
+          },
+        });
 
+        const restaurantTotal = items.reduce((total, item) => {
+          const price = new Prisma.Decimal(item.menuItem.price.toString());
+
+          return total.plus(price.mul(item.quantity));
+        }, new Prisma.Decimal(0));
+
+        restaurantGroups.push({
+          businessId,
+          fulfillmentType,
+          items,
+          totalAmount: restaurantTotal,
+        });
+      }
+
+      // Calculate total
       const grandTotal = restaurantGroups.reduce(
         (total, restaurant) => total.plus(restaurant.totalAmount),
         new Prisma.Decimal(0),
@@ -126,6 +181,7 @@ export async function POST(request: Request) {
           orderNumber: generateOrderNumber(),
           userId: user.id,
           customerName,
+          customerEmail,
           customerPhone,
           totalAmount: grandTotal,
           paymentMethod: "CASH",
@@ -133,7 +189,7 @@ export async function POST(request: Request) {
         },
       });
 
-      // Create a separate order for each restaurant
+      // Create restaurant orders
       for (const restaurant of restaurantGroups) {
         await tx.businessOrder.create({
           data: {
@@ -152,18 +208,19 @@ export async function POST(request: Request) {
             },
           },
         });
+
         await tx.notification.create({
           data: {
             businessId: restaurant.businessId,
             type: "NEW_ORDER",
             title: "New Order Received",
             message: `${customerName} placed a new order #${order.orderNumber}`,
-            link: `/business/orders`,
+            link: "/business/orders",
           },
         });
       }
 
-      // Clear cart after successful order creation
+      // Clear cart
       await tx.cartItem.deleteMany({
         where: { cartId: cart.id },
       });
@@ -203,12 +260,16 @@ export async function POST(request: Request) {
       const messages: Record<string, string> = {
         CUSTOMER_NOT_FOUND: "Customer not found",
         CUSTOMER_INFORMATION_REQUIRED:
-          "Please provide your name and phone number",
+          "Please provide your name and email address",
         CART_EMPTY: "Your cart is empty",
         ITEMS_UNAVAILABLE:
           "Some items are unavailable. Please update your cart.",
         FULFILLMENT_NOT_FOUND:
-          "Please select an ordering method for every restaurant.",
+          "Please select Dine In or Pickup for every restaurant.",
+        RESTAURANT_UNAVAILABLE:
+          "This restaurant is currently not accepting orders.",
+        INVALID_FULFILLMENT:
+          "The selected ordering method is no longer available.",
       };
 
       if (messages[error.message]) {

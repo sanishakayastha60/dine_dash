@@ -1,8 +1,14 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCart } from "@/context/CartContext";
+import { useCart, type OrderType } from "@/context/CartContext";
+
+type SessionUser = {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+};
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -10,23 +16,74 @@ export default function CheckoutPage() {
 
   const businessId = searchParams.get("businessId");
 
-  const { cart, loading, orderTypes, refreshCart } = useCart();
+  const { cart, loading, orderTypes, setOrderType, refreshCart } = useCart();
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+
   const [placingOrder, setPlacingOrder] = useState(false);
   const [error, setError] = useState("");
 
-  // Only show items from the selected restaurant
-  const restaurantItems = useMemo(
-    () => cart.filter((item) => item.menuItem.business.id === businessId),
-    [cart, businessId],
-  );
+  // Fetch NextAuth v4 session
+  useEffect(() => {
+    async function getSession() {
+      try {
+        const response = await fetch("/api/auth/session");
+        const session = await response.json();
+
+        if (session?.user) {
+          setUser(session.user);
+          setCustomerName(session.user.name || "");
+        }
+      } catch (error) {
+        console.error("SESSION ERROR:", error);
+      } finally {
+        setCheckingSession(false);
+      }
+    }
+
+    getSession();
+  }, []);
+
+  // Get restaurant cart items
+  const restaurantItems = useMemo(() => {
+    return cart.filter((item) => item.menuItem.business.id === businessId);
+  }, [cart, businessId]);
 
   const restaurant = restaurantItems[0]?.menuItem.business;
 
+  const allowDineIn = restaurant?.allowDineIn ?? false;
+  const allowPickup = restaurant?.allowPickup ?? false;
+
   const orderType = businessId ? orderTypes[businessId] : undefined;
 
+  useEffect(() => {
+    if (!businessId || !restaurant) return;
+
+    let defaultType: OrderType | undefined;
+
+    if (allowDineIn && !allowPickup) {
+      defaultType = "DINE_IN";
+    } else if (!allowDineIn && allowPickup) {
+      defaultType = "PICKUP";
+    }
+
+    if (defaultType && orderType !== defaultType) {
+      setOrderType(businessId, defaultType);
+    }
+  }, [
+    businessId,
+    restaurant,
+    allowDineIn,
+    allowPickup,
+    orderType,
+    setOrderType,
+  ]);
+
+  // Calculate totals
   const totalItems = restaurantItems.reduce(
     (total, item) => total + item.quantity,
     0,
@@ -37,9 +94,15 @@ export default function CheckoutPage() {
     0,
   );
 
+  // Place order
   async function handleCheckout() {
     try {
       setError("");
+
+      if (!user) {
+        router.push("/login");
+        return;
+      }
 
       if (!businessId || restaurantItems.length === 0) {
         throw new Error("No items found for this restaurant.");
@@ -49,8 +112,16 @@ export default function CheckoutPage() {
         throw new Error("Please select an order type.");
       }
 
-      if (!customerName.trim() || !customerPhone.trim()) {
-        throw new Error("Please enter your name and phone number.");
+      if (!customerName.trim()) {
+        throw new Error("Please enter your name.");
+      }
+
+      if (!user.email) {
+        throw new Error("Your account email is not available.");
+      }
+
+      if (restaurantItems.some((item) => !item.menuItem.isAvailable)) {
+        throw new Error("Some items are currently unavailable.");
       }
 
       setPlacingOrder(true);
@@ -63,8 +134,8 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           businessId,
           fulfillmentType: orderType,
-          customerName,
-          customerPhone,
+          customerName: customerName.trim(),
+          customerEmail: user.email,
         }),
       });
 
@@ -84,18 +155,22 @@ export default function CheckoutPage() {
     }
   }
 
-  if (loading) {
-    return <div className="text-center py-20">Loading checkout...</div>;
+  // Loading
+  if (loading || checkingSession) {
+    return <div className="py-20 text-center">Loading checkout...</div>;
   }
 
+  // Empty cart
   if (!businessId || restaurantItems.length === 0) {
     return (
-      <div className="text-center py-20">
+      <div className="py-20 text-center">
         <h1 className="text-2xl font-bold">No items found</h1>
-        <p className="text-gray-500 mt-2">Please return to your cart.</p>
+
+        <p className="mt-2 text-gray-500">Please return to your cart.</p>
+
         <button
           onClick={() => router.push("/cart")}
-          className="mt-5 bg-red-500 text-white px-6 py-3 rounded-xl"
+          className="mt-5 rounded-xl bg-[#292D23] px-6 py-3 text-white"
         >
           Back to Cart
         </button>
@@ -104,88 +179,195 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold mb-2">Checkout</h1>
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <h1 className="mb-2 text-3xl font-bold">Checkout</h1>
 
-      <p className="text-gray-500 mb-8">
+      <p className="mb-8 text-gray-500">
         Complete your order from {restaurant.name}
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* Customer Information */}
-        <div className="border rounded-xl p-6">
-          <h2 className="text-xl font-bold mb-5">Customer Information</h2>
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+        {/* CUSTOMER INFORMATION */}
+        <div className="rounded-xl border p-6">
+          <h2 className="mb-5 text-xl font-bold">Customer Information</h2>
 
-          <div className="mb-4">
-            <label className="block mb-2 font-medium">Full Name</label>
+          {user ? (
+            <>
+              {/* Logged-in customer */}
 
-            <input
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Enter your name"
-              className="w-full border rounded-lg p-3"
-            />
-          </div>
+              <div className="mb-4">
+                <label className="mb-2 block font-medium">Full Name</label>
 
-          <div className="mb-4">
-            <label className="block mb-2 font-medium">Phone Number</label>
-
-            <input
-              type="tel"
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="Enter your phone number"
-              className="w-full border rounded-lg p-3"
-            />
-          </div>
-
-          {/* Fulfillment Type */}
-          <div className="bg-red-50 rounded-xl p-4 mt-5">
-            <p className="font-semibold">Order Type</p>
-
-            <div className="flex items-center gap-3 mt-3">
-              <span className="text-3xl">
-                {orderType === "DINE_IN" ? "🍽️" : "🛍️"}
-              </span>
-
-              <div>
-                <p className="font-bold">
-                  {orderType === "DINE_IN" ? "Dine In" : "Pickup"}
-                </p>
-
-                <p className="text-sm text-gray-500">
-                  {orderType === "DINE_IN"
-                    ? "Enjoy your meal at the restaurant."
-                    : "Collect your order from the restaurant."}
-                </p>
+                <input
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Enter your name"
+                  className="w-full rounded-lg border p-3"
+                />
               </div>
-            </div>
+
+              <div className="mb-4">
+                <label className="mb-2 block font-medium">Email Address</label>
+
+                <input
+                  type="email"
+                  value={user.email || ""}
+                  disabled
+                  className="w-full rounded-lg border bg-gray-50 p-3 text-gray-500"
+                />
+              </div>
+
+              <p className="text-xs text-green-600">
+                ✓ Logged in successfully. Your account email will be used for
+                this order.
+              </p>
+            </>
+          ) : (
+            <>
+              {/* Guest customer */}
+
+              <div className="mb-4">
+                <label className="mb-2 block font-medium">Full Name</label>
+
+                <input
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Enter your name"
+                  className="w-full rounded-lg border p-3"
+                />
+              </div>
+
+              <div className="mb-4">
+                <label className="mb-2 block font-medium">Phone Number</label>
+
+                <input
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="Enter your phone number"
+                  className="w-full rounded-lg border p-3"
+                />
+              </div>
+
+              <div className="rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
+                You are checking out as a guest. Please log in to save your cart
+                and complete your order.
+              </div>
+            </>
+          )}
+
+          {/* ORDER TYPE */}
+          <div className="mt-5 rounded-xl bg-[#788653]/10 p-4">
+            <p className="font-semibold">How would you like to order?</p>
+
+            {allowDineIn && allowPickup ? (
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      setError("");
+                      await setOrderType(businessId, "DINE_IN");
+                    } catch (error) {
+                      setError(
+                        error instanceof Error
+                          ? error.message
+                          : "Failed to save order type",
+                      );
+                    }
+                  }}
+                  className={`rounded-xl border-2 p-4 transition ${
+                    orderType === "DINE_IN"
+                      ? "border-[#788653] bg-[#788653]/10"
+                      : "border-gray-200 bg-white"
+                  }`}
+                >
+                  <p className="mt-2 font-bold">Dine In</p>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    Eat at restaurant
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      setError("");
+                      await setOrderType(businessId, "PICKUP");
+                    } catch (error) {
+                      setError(
+                        error instanceof Error
+                          ? error.message
+                          : "Failed to save order type",
+                      );
+                    }
+                  }}
+                  className={`rounded-xl border-2 p-4 transition ${
+                    orderType === "PICKUP"
+                      ? "border-[#788653] bg-[#788653]/10"
+                      : "border-gray-200 bg-white"
+                  }`}
+                >
+                  <p className="mt-2 font-bold">Pickup</p>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    Collect your food
+                  </p>
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 flex items-center gap-3">
+                <span className="text-3xl">{allowDineIn ? "🍽️" : "🛍️"}</span>
+
+                <div>
+                  <p className="font-bold">
+                    {allowDineIn
+                      ? "Dine In"
+                      : allowPickup
+                        ? "Pickup"
+                        : "Currently unavailable"}
+                  </p>
+
+                  <p className="text-sm text-gray-500">
+                    {allowDineIn
+                      ? "Enjoy your meal at the restaurant."
+                      : allowPickup
+                        ? "Collect your order from the restaurant."
+                        : "This restaurant is not accepting orders."}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Payment Method */}
-          <div className="bg-gray-50 rounded-xl p-4 mt-4">
+          {/* PAYMENT */}
+          <div className="mt-4 rounded-xl bg-gray-50 p-4">
             <p className="font-semibold">Payment Method</p>
 
-            <p className="text-gray-500 text-sm mt-2">
+            <p className="mt-2 text-sm text-gray-500">
               💵 Cash payment at the restaurant when you arrive.
             </p>
 
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="mt-2 text-xs text-gray-400">
               No online payment required.
             </p>
           </div>
         </div>
 
-        {/* Order Summary */}
-        <div className="border rounded-xl p-6">
-          <h2 className="text-xl font-bold mb-5">Order Summary</h2>
+        {/* ORDER SUMMARY */}
+        <div className="rounded-xl border p-6">
+          <h2 className="mb-5 text-xl font-bold">Order Summary</h2>
 
           <div className="mb-5">
             <p className="text-sm text-gray-500">Restaurant</p>
-            <p className="font-bold text-lg">{restaurant.name}</p>
+
+            <p className="text-lg font-bold">{restaurant.name}</p>
           </div>
 
+          {/* FOOD ITEMS */}
           <div className="space-y-4">
             {restaurantItems.map((item) => (
               <div
@@ -196,7 +378,8 @@ export default function CheckoutPage() {
                   <p className="font-medium">{item.menuItem.name}</p>
 
                   <p className="text-sm text-gray-500">
-                    Rs. {Number(item.menuItem.price).toFixed(2)} ×{" "}
+                    Rs. {Number(item.menuItem.price).toFixed(2)}
+                    {" × "}
                     {item.quantity}
                   </p>
 
@@ -214,14 +397,28 @@ export default function CheckoutPage() {
             ))}
           </div>
 
-          <div className="border-t mt-5 pt-5 space-y-3">
+          {/* TOTALS */}
+          <div className="mt-5 space-y-3 border-t pt-5">
             <div className="flex justify-between">
               <span>Total Items</span>
               <span>{totalItems}</span>
             </div>
 
             <div className="flex justify-between">
+              <span>Order Type</span>
+
+              <span className="font-semibold">
+                {orderType === "DINE_IN"
+                  ? "Dine In"
+                  : orderType === "PICKUP"
+                    ? "Pickup"
+                    : "Not selected"}
+              </span>
+            </div>
+
+            <div className="flex justify-between">
               <span>Subtotal</span>
+
               <span>Rs. {totalPrice.toFixed(2)}</span>
             </div>
 
@@ -234,28 +431,41 @@ export default function CheckoutPage() {
 
             <div className="flex justify-between text-xl font-bold">
               <span>Grand Total</span>
+
               <span>Rs. {totalPrice.toFixed(2)}</span>
             </div>
           </div>
 
-          {error && <p className="text-red-500 text-sm mt-4">{error}</p>}
+          {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
 
-          <button
-            onClick={handleCheckout}
-            disabled={
-              placingOrder ||
-              !customerName.trim() ||
-              !customerPhone.trim() ||
-              restaurantItems.some((item) => !item.menuItem.isAvailable)
-            }
-            className="w-full bg-red-500 text-white py-3 rounded-xl mt-6 font-semibold hover:bg-red-600 disabled:opacity-50"
-          >
-            {placingOrder ? "Placing Order..." : "Confirm Order"}
-          </button>
+          {/* CONFIRM ORDER */}
+          {!user ? (
+            <button
+              onClick={() => router.push("/login")}
+              className="mt-6 w-full rounded-xl bg-[#788653] py-3 font-semibold text-white transition hover:bg-[#292D23]"
+            >
+              Login to Place Order
+            </button>
+          ) : (
+            <button
+              onClick={handleCheckout}
+              disabled={
+                placingOrder ||
+                !customerName.trim() ||
+                !user.email ||
+                !orderType ||
+                (!allowDineIn && !allowPickup) ||
+                restaurantItems.some((item) => !item.menuItem.isAvailable)
+              }
+              className="mt-6 w-full rounded-xl bg-[#788653] py-3 font-semibold text-white transition hover:bg-[#292D23] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {placingOrder ? "Placing Order..." : "Confirm Order"}
+            </button>
+          )}
 
           <button
             onClick={() => router.push("/cart")}
-            className="w-full text-gray-500 mt-4"
+            className="mt-4 w-full text-gray-500"
           >
             Back to Cart
           </button>
