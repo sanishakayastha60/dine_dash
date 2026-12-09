@@ -8,23 +8,23 @@ datasource db {
 }
 
 model User {
-  id            String        @id @default(uuid())
-  name          String?
-  email         String?       @unique
-  phone         String?       @unique
-  emailVerified DateTime?
-  phoneVerified DateTime?
-  password      String?
-  role          Role          @default(USER)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  accounts      Account[]
+  id                   String                 @id @default(uuid())
+  name                 String?
+  email                String?                @unique
+  phone                String?                @unique
+  emailVerified        DateTime?
+  phoneVerified        DateTime?
+  password             String?
+  role                 Role                   @default(USER)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  accounts             Account[]
   customerNotification CustomerNotification[]
-  businessInfo  BusinessInfo?
-  cart          Cart?
-  order         Order[]
-  reservation   Reservation[]
-  sessions      Session[]
+  businessInfo         BusinessInfo?
+  cart                 Cart?
+  order                Order[]
+  reservation          Reservation[]
+  sessions             Session[]
 }
 
 model Account {
@@ -132,18 +132,19 @@ model BusinessCategory {
 }
 
 model BusinessOrder {
-  id              String          @id  @default(uuid())
-  tokenNumber     String?         @unique
-  orderId         String
-  businessId      String
-  status          OrderStatus     @default(PENDING)
-  totalAmount     Decimal         @db.Decimal(10, 2)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime @updatedAt
-  fulfillmentType FulfillmentType @default(PICKUP)
-  businessInfo    BusinessInfo    @relation(fields: [businessId], references: [id])
-  order           Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderItem       OrderItem[]
+  id                    String                 @id @default(uuid())
+  tokenNumber           String?                @unique
+  orderId               String
+  businessId            String
+  status                OrderStatus            @default(PENDING)
+  totalAmount           Decimal                @db.Decimal(10, 2)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  fulfillmentType       FulfillmentType        @default(PICKUP)
+  businessInfo          BusinessInfo           @relation(fields: [businessId], references: [id])
+  order                 Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem             OrderItem[]
+  customerNotifications CustomerNotification[]
 
   @@unique([orderId, businessId])
   @@index([businessId, status, createdAt])
@@ -156,7 +157,7 @@ model BusinessTable {
   capacity     Int
   isActive     Boolean       @default(true)
   createdAt    DateTime      @default(now())
-  updatedAt    DateTime @updatedAt
+  updatedAt    DateTime      @updatedAt
   businessInfo BusinessInfo  @relation(fields: [businessId], references: [id], onDelete: Cascade)
   reservation  Reservation[]
 
@@ -168,7 +169,7 @@ model Cart {
   id           String         @id @default(uuid())
   userId       String         @unique
   createdAt    DateTime       @default(now())
-  updatedAt    DateTime @updatedAt
+  updatedAt    DateTime       @updatedAt
   user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   cartBusiness CartBusiness[]
   cartItem     CartItem[]
@@ -180,7 +181,7 @@ model CartBusiness {
   businessId      String
   fulfillmentType FulfillmentType
   createdAt       DateTime        @default(now())
-  updatedAt       DateTime @updatedAt
+  updatedAt       DateTime        @updatedAt
   businessInfo    BusinessInfo    @relation(fields: [businessId], references: [id], onDelete: Cascade)
   cart            Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
 
@@ -203,20 +204,20 @@ model CartItem {
 }
 
 model Order {
-  id            String          @id @default(uuid())
-  orderNumber   String          @unique
-  userId        String
-  customerName  String
-  customerEmail String?
-  customerPhone String?
-  totalAmount   Decimal         @db.Decimal(10, 2)
-  paymentMethod PaymentMethod   @default(CASH)
-  paymentStatus PaymentStatus   @default(PENDING)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime @updatedAt
-  businessOrder BusinessOrder[]
+  id                   String                 @id @default(uuid())
+  orderNumber          String                 @unique
+  userId               String
+  customerName         String
+  customerEmail        String?
+  customerPhone        String?
+  totalAmount          Decimal                @db.Decimal(10, 2)
+  paymentMethod        PaymentMethod          @default(CASH)
+  paymentStatus        PaymentStatus          @default(PENDING)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  businessOrder        BusinessOrder[]
   customerNotification CustomerNotification[]
-  user          User            @relation(fields: [userId], references: [id])
+  user                 User                   @relation(fields: [userId], references: [id])
 
   @@index([userId])
 }
@@ -249,7 +250,7 @@ model Reservation {
   specialRequest   String?
   status           ReservationStatus @default(PENDING)
   createdAt        DateTime          @default(now())
-  updatedAt        DateTime @updatedAt
+  updatedAt        DateTime          @updatedAt
   businessResponse String?
   businessInfo     BusinessInfo      @relation(fields: [businessId], references: [id])
   user             User?             @relation(fields: [customerId], references: [id])
@@ -259,39 +260,42 @@ model Reservation {
   @@index([customerId])
   @@index([tableId, reservationDate])
 }
+
 model Notification {
   id         String           @id @default(uuid())
   businessId String
   type       NotificationType
   title      String
   message    String
-  link       String?          // e.g., "/business/orders" or "/business/reservations"
+  link       String? // e.g., "/business/orders" or "/business/reservations"
   isRead     Boolean          @default(false)
   createdAt  DateTime         @default(now())
 
-  business   BusinessInfo     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business BusinessInfo @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([businessId, isRead, createdAt])
 }
 
 model CustomerNotification {
-  id        String                   @id @default(uuid())
-  userId    String
-  orderId   String?
-  type      CustomerNotificationType
-  title     String
-  message   String
-  link      String?
-  isRead    Boolean                  @default(false)
-  createdAt DateTime                 @default(now())
+  id              String                   @id @default(uuid())
+  userId          String
+  orderId         String?
+  businessOrderId String?
+  type            CustomerNotificationType
+  title           String
+  message         String
+  link            String?
+  isRead          Boolean                  @default(false)
+  createdAt       DateTime                 @default(now())
 
-  user      User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  order     Order?                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order         Order?         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  businessOrder BusinessOrder? @relation(fields: [businessOrderId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead, createdAt])
   @@index([orderId])
+  @@index([businessOrderId])
 }
-
 
 enum BusinessType {
   RESTAURANT
