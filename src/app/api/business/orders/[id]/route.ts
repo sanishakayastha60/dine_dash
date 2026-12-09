@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/getCurrentUser";
 import { z } from "zod";
+import { broadcastOrderNotification } from "@/lib/broadcastOrderNotification";
 
 const statusSchema = z.object({
   status: z.enum(["ACCEPTED", "PREPARING", "READY", "COMPLETED", "REJECTED"]),
@@ -101,41 +102,98 @@ export async function PATCH(
         throw new Error("ORDER_ALREADY_UPDATED");
       }
       // Notify customer when restaurant accepts the order
-      if (nextStatus === "ACCEPTED") {
-        const acceptedOrder = await tx.businessOrder.findUnique({
-          where: { id },
-          include: {
-            order: true,
-          },
-        });
 
-        if (acceptedOrder) {
-          await tx.customerNotification.create({
-            data: {
-              userId: acceptedOrder.order.userId,
-              orderId: acceptedOrder.orderId,
-              type: "ORDER_ACCEPTED",
-              title: "Order Accepted!",
-              message: `Your order ${acceptedOrder.order.orderNumber} has been accepted by the restaurant.`,
-              link: "/orders",
+      const orderForNotification = await tx.businessOrder.findUnique({
+        where: { id },
+        select: {
+          orderId: true,
+          order: {
+            select: {
+              userId: true,
+              orderNumber: true,
             },
-          });
-        }
+          },
+        },
+      });
+
+      if (!orderForNotification) {
+        throw new Error("ORDER_NOT_FOUND");
       }
 
-      return tx.businessOrder.findUnique({
+      const notificationDetails = {
+        ACCEPTED: {
+          type: "ORDER_ACCEPTED",
+          title: "Order Accepted!",
+          message: `Your order ${orderForNotification.order.orderNumber} has been accepted by the restaurant.`,
+        },
+        PREPARING: {
+          type: "ORDER_PREPARING",
+          title: "Order Preparing!",
+          message: `Your order ${orderForNotification.order.orderNumber} is now being prepared.`,
+        },
+        READY: {
+          type: "ORDER_READY",
+          title: "Order Ready!",
+          message: `Your order ${orderForNotification.order.orderNumber} is ready for collection.`,
+        },
+        COMPLETED: {
+          type: "ORDER_COMPLETED",
+          title: "Order Completed!",
+          message: `Your order ${orderForNotification.order.orderNumber} has been completed.`,
+        },
+        REJECTED: {
+          type: "ORDER_REJECTED",
+          title: "Order Rejected",
+          message: `Unfortunately, your order ${orderForNotification.order.orderNumber} was rejected by the restaurant.`,
+        },
+      } as const;
+
+      const details = notificationDetails[nextStatus];
+
+      const notification = await tx.customerNotification.create({
+        data: {
+          userId: orderForNotification.order.userId,
+          orderId: orderForNotification.orderId,
+          businessOrderId: id,
+          type: details.type,
+          title: details.title,
+          message: details.message,
+          link: "/orders",
+        },
+        select: {
+          id: true,
+          userId: true,
+          title: true,
+          message: true,
+          link: true,
+        },
+      });
+
+      const updatedOrder = await tx.businessOrder.findUnique({
         where: { id },
         include: {
           orderItem: true,
           order: true,
         },
       });
+
+      return {
+        order: updatedOrder,
+        notification,
+      };
     });
+
+    // Broadcast after the database transaction commits.
+    try {
+      await broadcastOrderNotification(updated.notification);
+    } catch (error) {
+      console.error("ORDER NOTIFICATION BROADCAST ERROR:", error);
+    }
 
     return NextResponse.json({
       success: true,
       message: "Order status updated successfully",
-      order: updated,
+      order: updated.order,
     });
   } catch (error) {
     if (error instanceof Error) {
