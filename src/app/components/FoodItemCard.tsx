@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Minus } from "lucide-react";
+import { Plus, Minus, Check } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
@@ -157,9 +157,9 @@ export default function FoodItemCard({
       </div>
       {success && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-2xl">
+          <div className="w-full max-w-sm bg-white p-7 text-center shadow-2xl">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-4xl font-bold text-green-600">
-              ✓
+              <Check size={30} />
             </div>
 
             <h2 className="mt-4 text-2xl font-extrabold text-gray-900">
@@ -172,7 +172,7 @@ export default function FoodItemCard({
 
             <button
               onClick={() => setSuccess(false)}
-              className="mt-5 w-full rounded-lg bg-[#788653] py-3 font-bold text-white"
+              className="mt-5 w-full bg-[#788653] py-3 font-bold text-white"
             >
               Continue Shopping
             </button>

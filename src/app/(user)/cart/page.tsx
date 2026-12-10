@@ -2,14 +2,23 @@
 
 import { useCart } from "@/context/CartContext";
 import Link from "next/link";
-import Image from "next/image";
+import {
+  ShoppingBag,
+  ShoppingCart,
+  Plus,
+  Minus,
+  Trash2,
+  ArrowRight,
+  Store,
+  Utensils,
+  Package,
+  CheckCircle2,
+} from "lucide-react";
 
 export default function CartPage() {
   const {
     cart,
-    businesses,
     loading,
-    orderTypes,
     updateQuantity,
     removeFromCart,
     totalItems,
@@ -17,31 +26,44 @@ export default function CartPage() {
   } = useCart();
 
   if (loading) {
-    return <div className="text-center py-20">Loading your cart...</div>;
-  }
-
-  if (cart.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-24">
-        <div className="text-6xl mb-4">🛒</div>
-
-        <h1 className="text-2xl font-bold">Your cart is empty</h1>
-
-        <p className="text-gray-500 mt-2">
-          Looks like you haven't added anything yet.
-        </p>
-
-        <Link
-          href="/"
-          className="mt-6 bg-red-500 text-white px-6 py-3 rounded-xl hover:bg-red-600"
-        >
-          Explore Food
-        </Link>
+      <div className="min-h-[60vh] flex flex-col items-center justify-center bg-[#FAFAF8]">
+        <ShoppingBag className="w-10 h-10 text-[#788653] animate-pulse" />
+        <p className="mt-4 text-sm text-gray-500">Loading your cart...</p>
       </div>
     );
   }
 
-  // Group items by restaurant
+  if (cart.length === 0) {
+    return (
+      <div className="min-h-[70vh] bg-[#FAFAF8] flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <div className="w-24 h-24 mx-auto rounded-full bg-[#EDF0E6] flex items-center justify-center">
+            <ShoppingBag className="w-11 h-11 text-[#788653]" />
+          </div>
+
+          <h1 className="text-3xl font-semibold text-[#292D23] mt-7">
+            Your cart is empty
+          </h1>
+
+          <p className="text-gray-500 mt-3 leading-relaxed">
+            Looks like you haven't added anything delicious yet. Explore our
+            restaurants and find something you love.
+          </p>
+
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 mt-7 bg-[#788653] text-white px-7 py-3.5 hover:bg-[#657346] transition"
+          >
+            Explore Food
+            <ArrowRight size={18} />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Group cart items by restaurant
   const groupedCart = cart.reduce(
     (groups, item) => {
       const businessId = item.menuItem.business.id;
@@ -58,225 +80,257 @@ export default function CartPage() {
   );
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold mb-2">Your Shopping Cart</h1>
-
-      <p className="text-gray-500 mb-8">{totalItems} items in your cart</p>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Cart Items */}
-        <div className="lg:col-span-2 space-y-6">
-          {Object.entries(groupedCart).map(([businessId, items]) => {
-            const restaurant = items[0].menuItem.business;
-            const restaurantTotal = items.reduce(
-              (total, item) =>
-                total + Number(item.menuItem.price) * item.quantity,
-              0,
-            );
-            const restaurantItems = items.reduce(
-              (total, item) => total + item.quantity,
-              0,
-            );
-
-            const orderType = orderTypes[businessId];
-
-            const hasUnavailableItems = items.some(
-              (item) => !item.menuItem.isAvailable,
-            );
-
-            return (
-              <div
-                key={businessId}
-                className="border rounded-xl p-5 bg-white shadow-sm"
-              >
-                {/* Restaurant Header */}
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-5">
-                  <div>
-                    <h2 className="text-xl font-bold">{restaurant.name}</h2>
-
-                    <p className="text-sm text-gray-500">
-                      {restaurantItems} items
-                    </p>
-                  </div>
-
-                  <div className="bg-red-50 text-red-600 px-4 py-2 rounded-lg text-sm font-semibold w-fit">
-                    {orderType === "DINE_IN"
-                      ? "🍽️ Dine In"
-                      : orderType === "PICKUP"
-                        ? "🛍️ Pickup"
-                        : "Order type not selected"}
-                  </div>
-                </div>
-
-                {/* Food Items */}
-                <div className="space-y-5">
-                  {items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-col sm:flex-row gap-4 border-b pb-5 last:border-0 last:pb-0"
-                    >
-                      <div className="w-full sm:w-28 h-28 shrink-0">
-                        <img
-                          src={item.menuItem.imageUrl || "/bg.jfif"}
-                          alt={item.menuItem.name}
-                          className="w-full h-full object-cover rounded-lg"
-                        />
-                      </div>
-
-                      <div className="flex-1">
-                        <h3 className="font-bold text-lg">
-                          {item.menuItem.name}
-                        </h3>
-
-                        <p className="text-gray-500 text-sm mt-1">
-                          {item.menuItem.description}
-                        </p>
-
-                        <p className="font-semibold mt-2">
-                          Rs. {item.menuItem.price.toString()}
-                        </p>
-
-                        {!item.menuItem.isAvailable && (
-                          <p className="text-red-500 text-sm mt-1">
-                            Currently unavailable
-                          </p>
-                        )}
-
-                        {/* Quantity Controls */}
-                        <div className="flex items-center gap-4 mt-3">
-                          <div className="flex items-center border rounded-lg">
-                            <button
-                              disabled={!item.menuItem.isAvailable}
-                              onClick={() =>
-                                updateQuantity(
-                                  item.menuItemId,
-                                  item.quantity - 1,
-                                )
-                              }
-                              className="px-3 py-1 font-bold disabled:opacity-40"
-                            >
-                              −
-                            </button>
-
-                            <span className="px-3">{item.quantity}</span>
-
-                            <button
-                              disabled={
-                                !item.menuItem.isAvailable ||
-                                item.quantity >= 99
-                              }
-                              onClick={() =>
-                                updateQuantity(
-                                  item.menuItemId,
-                                  item.quantity + 1,
-                                )
-                              }
-                              className="px-3 py-1 font-bold disabled:opacity-40"
-                            >
-                              +
-                            </button>
-                          </div>
-
-                          <button
-                            onClick={() => removeFromCart(item.menuItemId)}
-                            className="text-red-500 text-sm hover:underline"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="font-bold text-right">
-                        Rs.{" "}
-                        {(Number(item.menuItem.price) * item.quantity).toFixed(
-                          2,
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Restaurant Subtotal */}
-                <div className="border-t mt-5 pt-4 space-y-3">
-                  <div className="flex justify-between font-semibold">
-                    <span>Restaurant subtotal</span>
-                    <span>Rs. {restaurantTotal.toFixed(2)}</span>
-                  </div>
-
-                  {/* Individual Checkout */}
-                  {hasUnavailableItems ? (
-                    <button
-                      disabled
-                      className="w-full bg-gray-300 text-gray-600 py-3 rounded-xl cursor-not-allowed"
-                    >
-                      Remove unavailable items to continue
-                    </button>
-                  ) : !orderType ? (
-                    <button
-                      disabled
-                      className="w-full bg-gray-300 text-gray-600 py-3 rounded-xl cursor-not-allowed"
-                    >
-                      Order type not selected
-                    </button>
-                  ) : (
-                    <Link
-                      href={`/checkout?businessId=${encodeURIComponent(
-                        businessId,
-                      )}`}
-                      className="block text-center bg-red-500 text-white py-3 rounded-xl hover:bg-red-600 transition"
-                    >
-                      Checkout {restaurant.name}
-                    </Link>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+    <div className="min-h-screen bg-[#FAFAF8]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        {/* Page Header */}
+        <div className="mb-10">
+          <h1 className="text-3xl sm:text-4xl font-semibold text-[#292D23] tracking-tight">
+            Your Shopping Cart
+          </h1>
         </div>
 
-        {/* Overall Cart Summary */}
-        <div>
-          <div className="border rounded-xl p-6 sticky top-24 bg-white">
-            <h2 className="text-xl font-bold mb-6">Cart Summary</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Cart Items */}
+          <div className="lg:col-span-2 space-y-6">
+            {Object.entries(groupedCart).map(([businessId, items]) => {
+              const restaurant = items[0].menuItem.business;
 
-            <div className="flex justify-between mb-3">
-              <span className="text-gray-500">Total items</span>
-              <span>{totalItems}</span>
+              const restaurantTotal = items.reduce(
+                (total, item) =>
+                  total + Number(item.menuItem.price) * item.quantity,
+                0,
+              );
+
+              const restaurantItems = items.reduce(
+                (total, item) => total + item.quantity,
+                0,
+              );
+
+              const hasUnavailableItems = items.some(
+                (item) => !item.menuItem.isAvailable,
+              );
+
+              return (
+                <div
+                  key={businessId}
+                  className="bg-white border border-[#E8E9E3] shadow-sm"
+                >
+                  {/* Restaurant Header */}
+                  <div className="p-5 sm:p-6 border-b border-[#EEEEEA]">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 bg-[#EDF0E6] flex items-center justify-center">
+                          <Store className="text-[#788653]" size={21} />
+                        </div>
+
+                        <div>
+                          <h2 className="text-lg font-semibold text-[#292D23]">
+                            {restaurant.name}
+                          </h2>
+
+                          <p className="text-sm text-gray-500 mt-0.5">
+                            {restaurantItems} items in your order
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Food Items */}
+                  <div className="p-5 sm:p-6 space-y-6">
+                    {items.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex flex-col sm:flex-row gap-4 pb-6 border-b border-[#EEEEEA] last:border-0 last:pb-0"
+                      >
+                        {/* Food Image */}
+                        <div className="w-full sm:w-28 h-28 shrink-0 overflow-hidden bg-[#F5F5F2]">
+                          <img
+                            src={item.menuItem.imageUrl || "/bg.jfif"}
+                            alt={item.menuItem.name}
+                            className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                          />
+                        </div>
+
+                        {/* Food Details */}
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-[#292D23] text-lg">
+                            {item.menuItem.name}
+                          </h3>
+
+                          <p className="text-sm text-gray-500 mt-1 line-clamp-2">
+                            {item.menuItem.description}
+                          </p>
+
+                          <p className="font-semibold text-[#788653] mt-2">
+                            Rs. {Number(item.menuItem.price).toFixed(2)}
+                          </p>
+
+                          {!item.menuItem.isAvailable && (
+                            <p className="text-red-500 text-xs mt-2">
+                              Currently unavailable
+                            </p>
+                          )}
+
+                          {/* Quantity Controls */}
+                          <div className="flex flex-wrap items-center gap-4 mt-4">
+                            <div className="flex items-center border border-[#E5E7DF]">
+                              <button
+                                disabled={!item.menuItem.isAvailable}
+                                onClick={() =>
+                                  updateQuantity(
+                                    item.menuItemId,
+                                    item.quantity - 1,
+                                  )
+                                }
+                                className="p-2.5 hover:bg-[#F4F5EF] text-[#292D23] disabled:opacity-40 transition"
+                              >
+                                <Minus size={14} />
+                              </button>
+
+                              <span className="w-9 text-center text-sm font-medium text-[#292D23]">
+                                {item.quantity}
+                              </span>
+
+                              <button
+                                disabled={
+                                  !item.menuItem.isAvailable ||
+                                  item.quantity >= 99
+                                }
+                                onClick={() =>
+                                  updateQuantity(
+                                    item.menuItemId,
+                                    item.quantity + 1,
+                                  )
+                                }
+                                className="p-2.5 hover:bg-[#F4F5EF] text-[#292D23] disabled:opacity-40 transition"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+
+                            <button
+                              onClick={() => removeFromCart(item.menuItemId)}
+                              className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-red-500 transition"
+                            >
+                              <Trash2 size={14} />
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Item Total */}
+                        <div className="sm:text-right">
+                          <p className="font-semibold text-[#292D23]">
+                            Rs.{" "}
+                            {(
+                              Number(item.menuItem.price) * item.quantity
+                            ).toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Restaurant Footer */}
+                  <div className="bg-[#FAFAF8] border-t border-[#EEEEEA] p-5 sm:p-6">
+                    <div className="flex justify-between items-center mb-4">
+                      <span className="text-sm text-gray-500">
+                        Restaurant Subtotal
+                      </span>
+
+                      <span className="font-semibold text-[#292D23]">
+                        Rs. {restaurantTotal.toFixed(2)}
+                      </span>
+                    </div>
+
+                    {hasUnavailableItems ? (
+                      <button
+                        disabled
+                        className="w-full bg-gray-200 text-gray-500 py-3 text-sm font-medium cursor-not-allowed"
+                      >
+                        Remove unavailable items to continue
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/checkout?businessId=${encodeURIComponent(businessId)}`}
+                        className="group flex items-center justify-center gap-2 w-full bg-[#788653] text-white py-3.5 text-sm font-medium hover:bg-[#657346] transition"
+                      >
+                        Checkout {restaurant.name}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Cart Summary */}
+          <div>
+            <div className="sticky top-28 bg-white border border-[#E8E9E3] p-6 shadow-sm">
+              <div className="flex items-center gap-2 mb-6">
+                <ShoppingCart className="text-[#788653]" size={21} />
+
+                <h2 className="text-xl font-semibold text-[#292D23]">
+                  Order Summary
+                </h2>
+              </div>
+
+              <div className="space-y-4 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Total items</span>
+                  <span className="font-medium text-[#292D23]">
+                    {totalItems}
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Restaurants</span>
+                  <span className="font-medium text-[#292D23]">
+                    {Object.keys(groupedCart).length}
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Payment method</span>
+                  <span className="font-medium text-[#292D23]">
+                    Pay at restaurant
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t border-dashed border-[#DADDD1] my-6" />
+
+              <div className="flex justify-between items-center">
+                <span className="font-semibold text-[#292D23]">
+                  Total Subtotal
+                </span>
+
+                <span className="text-xl font-bold text-[#788653]">
+                  Rs. {totalPrice.toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex items-start gap-2 mt-5 bg-[#F4F5EF] p-3">
+                <CheckCircle2
+                  size={17}
+                  className="text-[#788653] shrink-0 mt-0.5"
+                />
+
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  Each restaurant has a separate checkout. Your order will be
+                  confirmed individually.
+                </p>
+              </div>
+
+              <Link
+                href="/"
+                className="flex items-center justify-center gap-2 mt-6 text-sm font-medium text-[#788653] hover:text-[#4C5B35] transition"
+              >
+                Continue Shopping
+                <ArrowRight size={16} />
+              </Link>
             </div>
-
-            <div className="flex justify-between mb-3">
-              <span className="text-gray-500">Restaurants</span>
-              <span>{Object.keys(groupedCart).length}</span>
-            </div>
-
-            <div className="flex justify-between mb-3">
-              <span className="text-gray-500">Total subtotal</span>
-              <span>Rs. {totalPrice.toFixed(2)}</span>
-            </div>
-
-            <div className="flex justify-between mb-3">
-              <span className="text-gray-500">Payment</span>
-              <span className="font-medium">Pay at restaurant</span>
-            </div>
-
-            <hr className="my-4" />
-
-            <div className="flex justify-between font-bold text-lg">
-              <span>Total</span>
-              <span>Rs. {totalPrice.toFixed(2)}</span>
-            </div>
-
-            <p className="text-xs text-gray-500 mt-4">
-              Each restaurant has a separate checkout. Your order will be
-              confirmed individually.
-            </p>
-
-            <Link
-              href="/"
-              className="block text-center text-gray-500 mt-5 hover:underline"
-            >
-              Continue Shopping
-            </Link>
           </div>
         </div>
       </div>
