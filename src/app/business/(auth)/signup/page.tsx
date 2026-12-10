@@ -11,6 +11,7 @@ const initialForm = {
   email: "",
   phone: "",
   password: "",
+  confirmPassword: "",
 };
 
 export default function BusinessSignupPage() {
@@ -33,6 +34,15 @@ export default function BusinessSignupPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters long");
+      return;
+    }
+
+    if (form.password !== form.confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
     setLoading(true);
     setError("");
 
@@ -42,7 +52,12 @@ export default function BusinessSignupPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ownerName: form.ownerName,
+          email: form.email,
+          phone: form.phone,
+          password: form.password,
+        }),
       });
 
       const data = await res.json();
@@ -76,12 +91,15 @@ export default function BusinessSignupPage() {
   };
 
   const inputClass =
-    "w-full rounded-lg border border-gray-300 p-3 outline-none focus:border-black focus:ring-1 focus:ring-black";
+    "peer w-full border border-gray-300 bg-white p-3 pt-5 outline-none transition focus:border-[#788653] focus:ring-1 focus:ring-[#788653]";
+
+  const labelClass =
+    "absolute left-3 top-1/2 -translate-y-1/2 cursor-text text-gray-500 transition-all duration-200 peer-focus:-top-2 peer-focus:left-2 peer-focus:bg-white peer-focus:px-1 peer-focus:text-xs peer-focus:text-black peer-focus:font-bold peer-[:not(:placeholder-shown)]:-top-2 peer-[:not(:placeholder-shown)]:left-2 peer-[:not(:placeholder-shown)]:bg-white peer-[:not(:placeholder-shown)]:px-1 peer-[:not(:placeholder-shown)]:text-xs";
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-10">
-      <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow-md">
-        <h1 className="text-center text-3xl font-bold">
+    <div className="min-h-screen flex items-center justify-center bg-[#FAFAF8] px-4 py-10">
+      <div className="w-full max-w-md bg-white p-8 shadow-md border border-[#E8E9E3]">
+        <h1 className="text-2xl font-bold text-[#292D23] text-center">
           Register Your Business
         </h1>
 
@@ -89,54 +107,107 @@ export default function BusinessSignupPage() {
           Create your business account
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-          <h2 className="font-semibold text-lg">Owner Information</h2>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <h2 className="font-semibold text-lg text-[#292D23]">
+            Owner Information
+          </h2>
 
-          <input
-            name="ownerName"
-            placeholder="Owner Name"
-            value={form.ownerName}
-            onChange={handleChange}
-            required
-            className={inputClass}
-          />
+          {/* Owner Name */}
+          <div className="relative w-full">
+            <input
+              type="text"
+              id="ownerName"
+              name="ownerName"
+              placeholder=" "
+              value={form.ownerName}
+              onChange={handleChange}
+              required
+              className={inputClass}
+            />
 
-          <input
-            name="email"
-            type="email"
-            placeholder="Email Address (optional)"
-            value={form.email}
-            onChange={handleChange}
-            className={inputClass}
-          />
+            <label htmlFor="ownerName" className={labelClass}>
+              Owner Name
+            </label>
+          </div>
 
-          <input
-            name="phone"
-            type="tel"
-            placeholder="Phone Number"
-            value={form.phone}
-            onChange={handleChange}
-            required
-            className={inputClass}
-          />
+          {/* Email */}
+          <div className="relative w-full">
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder=" "
+              value={form.email}
+              onChange={handleChange}
+              className={inputClass}
+            />
 
-          <input
-            name="password"
-            type="password"
-            placeholder="Password (minimum 8 characters)"
-            value={form.password}
-            onChange={handleChange}
-            minLength={8}
-            required
-            className={inputClass}
-          />
+            <label htmlFor="email" className={labelClass}>
+              Email Address (Optional)
+            </label>
+          </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {/* Phone */}
+          <div className="relative w-full">
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              placeholder=" "
+              value={form.phone}
+              onChange={handleChange}
+              required
+              className={inputClass}
+            />
+
+            <label htmlFor="phone" className={labelClass}>
+              Phone Number
+            </label>
+          </div>
+
+          {/* Password */}
+          <div className="relative w-full">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder=" "
+              value={form.password}
+              onChange={handleChange}
+              minLength={8}
+              required
+              className={inputClass}
+            />
+
+            <label htmlFor="password" className={labelClass}>
+              Password (Minimum 8 Characters)
+            </label>
+          </div>
+          {/* Confirm Password */}
+          <div className="relative w-full">
+            <input
+              type="password"
+              id="confirmPassword"
+              name="confirmPassword"
+              placeholder=" "
+              value={form.confirmPassword}
+              onChange={handleChange}
+              minLength={8}
+              required
+              className={inputClass}
+            />
+
+            <label htmlFor="confirmPassword" className={labelClass}>
+              Confirm Password
+            </label>
+          </div>
+
+          {error && <p className="text-sm text-red-500 text-center">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-black p-3 font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
+            className="w-full bg-[#788653] px-8 py-4 text-white whitespace-nowrap md:text-xl font-semibold shadow-lg hover:bg-[#292D23] hover:shadow-2xl transition-colors tracking-widest disabled:opacity-50"
           >
             {loading ? "Registering..." : "Register Business"}
           </button>
@@ -146,7 +217,7 @@ export default function BusinessSignupPage() {
           Already have a business account?{" "}
           <Link
             href="/business/login"
-            className="font-semibold text-black hover:underline"
+            className="font-semibold text-[#788653] hover:underline"
           >
             Sign In
           </Link>

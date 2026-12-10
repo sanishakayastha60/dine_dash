@@ -31,8 +31,8 @@ type NavbarProps = {
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Explore Restaurants", href: "#restaurant" },
-  { label: "Explore Food Items", href: "#fooditems" },
+  { label: "Explore Restaurants", href: "/allBusiness" },
+  { label: "Explore Food Items", href: "/allFoodItem" },
   { label: "My Orders", href: "/cart" },
   { label: "How It Works", href: "/how-it-works" },
 ];
@@ -226,7 +226,7 @@ export default function Navbar({ user }: NavbarProps) {
                     ))}
                     <div>
                       <Link
-                        href="/login"
+                        href="/business/signup"
                         className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-2.5 font-medium text-white"
                       >
                         <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
@@ -444,7 +444,7 @@ export default function Navbar({ user }: NavbarProps) {
 
                 {/* Expanded Profile Options */}
                 {mobileProfileOpen && (
-                  <div className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3">
+                  <div className="mt-2 space-y-2 bg-gray-50 p-3">
                     <Link
                       href="/profile"
                       onClick={() => {
