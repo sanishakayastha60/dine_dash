@@ -5,10 +5,12 @@ import { BusinessType } from "@/generated/prisma/enums";
 import ImageUploader from "@/app/components/ImageUploader";
 import { getBusinessInfo } from "@/actions/BusinessInfoAction";
 import { updateBusinessInfo } from "@/actions/BusinessInfoAction";
+import { Save, Store, X, Pencil, ImageIcon } from "lucide-react";
 
-const fieldClass = `p-2 bg-[#dcd8cc] rounded-md border-2 border-transparent border-b-2 border-l-2 border-b-black border-l-black transition-all duration-300 ease-in-out focus:border-r-2 focus:border-r-black focus:border-t-2 focus:border-t-black focus:outline-none focus:border-b-0 focus:border-l-0 focus:scale-[1.005] focus:shadow-md`;
+const inputClass =
+  "w-full rounded-lg border border-[#E5E7DF] bg-[#FAFAF8] px-4 py-3 text-[#292D23] outline-none transition focus:border-[#788653] focus:ring-2 focus:ring-[#788653]/20 disabled:cursor-not-allowed disabled:bg-[#F5F5F2] disabled:text-gray-600";
 
-const labelClass = `text-[#000033] text-sm font-semibold tracking-wide`;
+const fieldClass = "mb-1.5 block text-sm font-medium text-[#292D23]";
 
 const initialForm = {
   id: "",
@@ -26,10 +28,21 @@ export default function ProfileForm() {
   const [logoImageUrl, setLogoImageUrl] = useState("");
   const [allowDineIn, setAllowDineIn] = useState(false);
   const [allowPickup, setAllowPickup] = useState(true);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  const [isEditing, setIsEditing] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const [originalData, setOriginalData] = useState<{
+    form: typeof initialForm;
+    cover: string;
+    logo: string;
+    dineIn: boolean;
+    pickup: boolean;
+  } | null>(null);
 
   useEffect(() => {
     async function fetchBusiness() {
@@ -39,7 +52,7 @@ export default function ProfileForm() {
         if (result.success && result.business) {
           const business = result.business;
 
-          setForm({
+          const loadedForm = {
             id: business.id,
             name: business.name || "",
             location: business.address || "",
@@ -47,11 +60,21 @@ export default function ProfileForm() {
             type: business.businessType || "",
             description: business.description || "",
             special: business.specialNotice || "",
-          });
+          };
+
+          setForm(loadedForm);
           setAllowDineIn(business.allowDineIn);
           setAllowPickup(business.allowPickup);
           setCoverImageUrl(business.coverUrl || "");
           setLogoImageUrl(business.logoUrl || "");
+
+          setOriginalData({
+            form: loadedForm,
+            cover: business.coverUrl || "",
+            logo: business.logoUrl || "",
+            dineIn: business.allowDineIn,
+            pickup: business.allowPickup,
+          });
         } else {
           setError(result.message || "Unable to load business information");
         }
@@ -77,235 +100,378 @@ export default function ProfileForm() {
     }));
   };
 
+  const handleEdit = () => {
+    setError("");
+    setMessage("");
+    setIsEditing(true);
+  };
+
+  const handleCancel = () => {
+    if (originalData) {
+      setForm(originalData.form);
+      setCoverImageUrl(originalData.cover);
+      setLogoImageUrl(originalData.logo);
+      setAllowDineIn(originalData.dineIn);
+      setAllowPickup(originalData.pickup);
+    }
+
+    setError("");
+    setMessage("");
+    setIsEditing(false);
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (!allowDineIn && !allowPickup) {
       setError("Please select at least one ordering option.");
       return;
     }
+
     setError("");
     setMessage("");
 
     const formData = new FormData(e.currentTarget);
+
+    formData.set("id", form.id);
     formData.set("allowDineIn", String(allowDineIn));
     formData.set("allowPickup", String(allowPickup));
+    formData.set("cover", coverImageUrl);
+    formData.set("logo", logoImageUrl);
 
     startTransition(async () => {
-      const result = await updateBusinessInfo(formData);
+      try {
+        const result = await updateBusinessInfo(formData);
 
-      if (!result?.success) {
-        setError(result?.message || "Failed to update business");
-        return;
+        if (!result?.success) {
+          setError(result?.message || "Failed to update business");
+          return;
+        }
+
+        setOriginalData({
+          form: { ...form },
+          cover: coverImageUrl,
+          logo: logoImageUrl,
+          dineIn: allowDineIn,
+          pickup: allowPickup,
+        });
+
+        setMessage("Business profile updated successfully!");
+        setIsEditing(false);
+      } catch (err) {
+        console.error(err);
+        setError("Something went wrong while updating your profile.");
       }
-
-      setMessage("Business profile updated successfully!");
     });
   };
 
   if (loading) {
-    return <div className="p-8">Loading business information...</div>;
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center bg-[#FAFAF8]">
+        <p className="text-sm text-gray-500">Loading business profile...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="bg-[#E3DFD3] min-h-screen w-full p-4 md:px-8">
-      <h2 className="text-3xl uppercase font-bold text-[#872408] pt-6">
-        Business Profile
-      </h2>
-
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-4 py-4 md:grid md:grid-cols-2 md:gap-8"
-      >
-        <input type="hidden" name="id" value={form.id} />
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="name">
-            Business Name
-          </label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            className={fieldClass}
-            required
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="location">
-            Business Location
-          </label>
-          <input
-            type="text"
-            id="location"
-            name="location"
-            value={form.location}
-            onChange={handleChange}
-            className={fieldClass}
-            required
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="number">
-            Business Contact Number
-          </label>
-          <input
-            type="text"
-            id="number"
-            name="number"
-            value={form.number}
-            onChange={handleChange}
-            className={fieldClass}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="type">
-            Type of Business
-          </label>
-          <select
-            name="type"
-            id="type"
-            value={form.type}
-            onChange={handleChange}
-            className={fieldClass}
-          >
-            <option value="">Select Business Type</option>
-            {Object.values(BusinessType).map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="description">
-            Brand Description
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            rows={4}
-            value={form.description}
-            onChange={handleChange}
-            className={fieldClass}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="special">
-            Special Notice
-          </label>
-          <textarea
-            rows={4}
-            name="specialNotice"
-            id="special"
-            value={form.special}
-            onChange={handleChange}
-            className={fieldClass}
-          />
-        </div>
-        <div className="flex flex-col gap-3 md:col-span-2">
-          <label className={labelClass}>ORDERING OPTIONS</label>
-
-          <p className="text-sm text-gray-600">
-            Select how customers can receive their orders. At least one option
-            must be enabled.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4">
-            {/* Dine In */}
-            <label className="flex items-center gap-3 p-4 rounded-lg border-2 border-[#872408] bg-[#dcd8cc] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allowDineIn}
-                onChange={(e) => setAllowDineIn(e.target.checked)}
-                className="w-5 h-5 accent-[#872408]"
-              />
-
+    <div className="min-h-screen bg-[#FAFAF8] px-4 py-8 md:px-8">
+      <div className="mx-auto ">
+        {/* Header */}
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-3">
               <div>
-                <p className="font-semibold text-[#000033]">Allow Dine-in</p>
-                <p className="text-xs text-gray-600">
-                  Customers can eat at your restaurant.
+                <h1 className="text-2xl font-semibold tracking-tight text-[#292D23] md:text-3xl">
+                  Business Profile
+                </h1>
+                <p className="mt-1 text-sm text-gray-500">
+                  Manage your restaurant information and preferences.
                 </p>
               </div>
-            </label>
-
-            {/* Pickup */}
-            <label className="flex items-center gap-3 p-4 rounded-lg border-2 border-[#872408] bg-[#dcd8cc] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allowPickup}
-                onChange={(e) => setAllowPickup(e.target.checked)}
-                className="w-5 h-5 accent-[#872408]"
-              />
-
-              <div>
-                <p className="font-semibold text-[#000033]">Allow Pickup</p>
-                <p className="text-xs text-gray-600">
-                  Customers can collect their orders.
-                </p>
-              </div>
-            </label>
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="cover">
-            Cover Image
-          </label>
-          <ImageUploader onUpload={setCoverImageUrl} />
+          {!isEditing ? (
+            <button
+              type="button"
+              onClick={handleEdit}
+              className="flex items-center justify-center gap-2 bg-[#788653] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#657346]"
+            >
+              <Pencil size={16} />
+              Edit Profile
+            </button>
+          ) : (
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isPending}
+                className="flex items-center gap-2 border border-[#E5E7DF] bg-white px-5 py-3 text-sm font-medium text-[#292D23] transition hover:bg-gray-100 disabled:opacity-50"
+              >
+                <X size={16} />
+                Cancel
+              </button>
 
-          {coverImageUrl && (
-            <div>
-              <img
-                src={coverImageUrl}
-                alt="CoverPhoto"
-                className="w-20 h-20 rounded-xl object-cover"
-              />
-              <input type="hidden" name="cover" value={coverImageUrl} />
+              <button
+                type="submit"
+                form="business-profile-form"
+                disabled={isPending}
+                className="flex items-center gap-2 bg-[#788653] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#657346] disabled:opacity-50"
+              >
+                <Save size={16} />
+                {isPending ? "Saving..." : "Save Changes"}
+              </button>
             </div>
           )}
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label className={labelClass} htmlFor="logo">
-            Logo Image
-          </label>
-          <ImageUploader onUpload={setLogoImageUrl} />
-
-          {logoImageUrl && (
-            <div>
-              <img
-                src={logoImageUrl}
-                alt="Logo"
-                className="w-20 h-20 rounded-xl object-cover"
-              />
-              <input type="hidden" name="logo" value={logoImageUrl} />
-            </div>
-          )}
-        </div>
-
-        {error && <p className="text-red-600 text-sm md:col-span-2">{error}</p>}
-
-        {message && (
-          <p className="text-green-700 text-sm md:col-span-2">{message}</p>
+        {/* Status Messages */}
+        {error && (
+          <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+            {error}
+          </div>
         )}
 
-        <div className="w-full flex justify-center md:col-start-2 md:justify-end">
-          <button
-            type="submit"
-            disabled={isPending}
-            className="bg-[#8D2831] rounded-md px-4 text-white p-2 text-center focus:bg-[#632223] disabled:opacity-50"
-          >
-            {isPending ? "Saving..." : "Save & Update Profile"}
-          </button>
-        </div>
-      </form>
+        {message && (
+          <div className="mb-5 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+            {message}
+          </div>
+        )}
+
+        <form
+          id="business-profile-form"
+          onSubmit={handleSubmit}
+          className="space-y-6"
+        >
+          <input type="hidden" name="id" value={form.id} />
+
+          {/* Basic Information */}
+          <section className="border border-[#E8E9E3] bg-white p-5 shadow-sm md:p-7">
+            <div className="mb-6 border-b border-[#EEEEEA] pb-4">
+              <h2 className="text-lg font-semibold text-[#292D23]">
+                Basic Information
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Your business details and contact information.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div>
+                <label className={fieldClass}>Business Name</label>
+                <input
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  required
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={fieldClass}>Business Location</label>
+                <input
+                  name="location"
+                  value={form.location}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  required
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={fieldClass}>Contact Number</label>
+                <input
+                  name="number"
+                  value={form.number}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={fieldClass}>Business Type</label>
+                <select
+                  name="type"
+                  value={form.type}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  className={inputClass}
+                >
+                  <option value="">Select Business Type</option>
+                  {Object.values(BusinessType).map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={fieldClass}>Brand Description</label>
+                <textarea
+                  name="description"
+                  rows={4}
+                  value={form.description}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className={fieldClass}>Special Notice</label>
+                <textarea
+                  name="specialNotice"
+                  rows={4}
+                  value={form.special}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Ordering Options */}
+          <section className="border border-[#E8E9E3] bg-white p-5 shadow-sm md:p-7">
+            <div className="mb-6 border-b border-[#EEEEEA] pb-4">
+              <h2 className="text-lg font-semibold text-[#292D23]">
+                Ordering Options
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Choose how customers can order from your business.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label
+                className={`flex items-center gap-4 border p-4 transition ${
+                  allowDineIn
+                    ? "border-[#788653] bg-[#F4F5EF]"
+                    : "border-[#E8E9E3] bg-white"
+                } ${isEditing ? "cursor-pointer" : "cursor-default"}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={allowDineIn}
+                  disabled={!isEditing}
+                  onChange={(e) => setAllowDineIn(e.target.checked)}
+                  className="h-5 w-5 accent-[#788653]"
+                />
+                <div>
+                  <p className="font-semibold text-[#292D23]">Dine In</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Customers can eat at your restaurant.
+                  </p>
+                </div>
+              </label>
+
+              <label
+                className={`flex items-center gap-4 border p-4 transition ${
+                  allowPickup
+                    ? "border-[#788653] bg-[#F4F5EF]"
+                    : "border-[#E8E9E3] bg-white"
+                } ${isEditing ? "cursor-pointer" : "cursor-default"}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={allowPickup}
+                  disabled={!isEditing}
+                  onChange={(e) => setAllowPickup(e.target.checked)}
+                  className="h-5 w-5 accent-[#788653]"
+                />
+                <div>
+                  <p className="font-semibold text-[#292D23]">Pickup</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Customers can collect their orders.
+                  </p>
+                </div>
+              </label>
+            </div>
+          </section>
+
+          {/* Images */}
+          <section className="border border-[#E8E9E3] bg-white p-5 shadow-sm md:p-7">
+            <div className="mb-6 border-b border-[#EEEEEA] pb-4">
+              <h2 className="text-lg font-semibold text-[#292D23]">
+                Business Images
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Manage your business cover photo and logo.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+              <div>
+                <div className="mb-3 flex items-center gap-2">
+                  <ImageIcon size={17} className="text-[#788653]" />
+                  <label className={fieldClass}>Cover Image</label>
+                </div>
+
+                {isEditing && <ImageUploader onUpload={setCoverImageUrl} />}
+
+                {coverImageUrl ? (
+                  <img
+                    src={coverImageUrl}
+                    alt="Business Cover"
+                    className="mt-3 h-40 w-full rounded-lg border border-[#E8E9E3] object-cover"
+                  />
+                ) : (
+                  <p className="text-sm text-gray-400">
+                    No cover image uploaded.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-3 flex items-center gap-2">
+                  <ImageIcon size={17} className="text-[#788653]" />
+                  <label className={fieldClass}>Logo Image</label>
+                </div>
+
+                {isEditing && <ImageUploader onUpload={setLogoImageUrl} />}
+
+                {logoImageUrl ? (
+                  <img
+                    src={logoImageUrl}
+                    alt="Business Logo"
+                    className="mt-3 h-40 w-40 rounded-lg border border-[#E8E9E3] object-cover"
+                  />
+                ) : (
+                  <p className="text-sm text-gray-400">No logo uploaded.</p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* Bottom Save Buttons */}
+          {isEditing && (
+            <div className="flex justify-end gap-3 pb-8">
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isPending}
+                className="border border-[#E5E7DF] bg-white px-6 py-3 text-sm font-medium text-[#292D23] hover:bg-gray-100 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={isPending}
+                className="flex items-center gap-2 bg-[#788653] px-7 py-3 text-sm font-medium text-white transition hover:bg-[#657346] disabled:opacity-50"
+              >
+                <Save size={16} />
+                {isPending ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          )}
+        </form>
+      </div>
     </div>
   );
 }

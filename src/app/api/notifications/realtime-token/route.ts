@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const user = await getCurrentUser();
 
-    if (!user || user.role !== "USER") {
+    if (!user || !["USER", "BUSINESS", "SUPERADMIN"].includes(user.role)) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 

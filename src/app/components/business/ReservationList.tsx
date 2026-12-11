@@ -20,7 +20,7 @@ type Reservation = {
   guestCount: number;
   specialRequest: string | null;
   status: string;
-  table: {
+  businessTable: {
     id: string;
     tableNumber: string;
     capacity: number;
@@ -303,7 +303,8 @@ export default function ReservationList() {
                 <p className="text-sm">Guests: {reservation.guestCount}</p>
 
                 <p className="text-sm font-semibold mt-2">
-                  Table: {reservation.table?.tableNumber || "Not assigned"}
+                  Table:{" "}
+                  {reservation.businessTable?.tableNumber || "Not assigned"}
                 </p>
               </div>
             ))}

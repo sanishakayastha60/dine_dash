@@ -815,3 +815,182 @@ export async function createManualReservation({
     };
   }
 }
+
+export async function confirmReservation(
+  reservationId: string,
+  tableId: string,
+) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        message: "Unauthorized. Please sign in.",
+      };
+    }
+
+    if (!reservationId?.trim() || !tableId?.trim()) {
+      return {
+        success: false,
+        message: "Reservation and table are required.",
+      };
+    }
+
+    const result = await prisma.$transaction(
+      async (tx) => {
+        // Find reservation and verify business ownership
+        const reservation = await tx.reservation.findFirst({
+          where: {
+            id: reservationId,
+            business: {
+              userId: session.user.id,
+            },
+            status: "PENDING",
+          },
+          select: {
+            id: true,
+            businessId: true,
+            reservationDate: true,
+            guestCount: true,
+            durationMinutes: true,
+            customerName: true,
+          },
+        });
+
+        if (!reservation) {
+          throw new Error("RESERVATION_NOT_FOUND");
+        }
+
+        // Check selected table
+        const table = await tx.businessTable.findFirst({
+          where: {
+            id: tableId,
+            businessId: reservation.businessId,
+            isActive: true,
+          },
+          select: {
+            id: true,
+            capacity: true,
+            reservation: {
+              where: {
+                status: "CONFIRMED",
+                reservationDate: {
+                  lt: new Date(
+                    reservation.reservationDate.getTime() +
+                      reservation.durationMinutes * 60 * 1000,
+                  ),
+                },
+              },
+              select: {
+                reservationDate: true,
+                durationMinutes: true,
+              },
+            },
+          },
+        });
+
+        if (!table) {
+          throw new Error("TABLE_NOT_FOUND");
+        }
+
+        if (table.capacity < reservation.guestCount) {
+          throw new Error("TABLE_CAPACITY_EXCEEDED");
+        }
+
+        const reservationEnd = new Date(
+          reservation.reservationDate.getTime() +
+            reservation.durationMinutes * 60 * 1000,
+        );
+
+        const hasConflict = table.reservation.some((existing) => {
+          const existingEnd = new Date(
+            existing.reservationDate.getTime() +
+              existing.durationMinutes * 60 * 1000,
+          );
+
+          return existingEnd > reservation.reservationDate;
+        });
+
+        if (hasConflict) {
+          throw new Error("TABLE_CONFLICT");
+        }
+
+        // Confirm reservation and assign table
+        const updatedReservation = await tx.reservation.update({
+          where: {
+            id: reservation.id,
+          },
+          data: {
+            tableId: table.id,
+            status: "CONFIRMED",
+          },
+          select: {
+            id: true,
+            status: true,
+            tableId: true,
+            bookingCode: true,
+          },
+        });
+
+        await tx.notification.create({
+          data: {
+            businessId: reservation.businessId,
+            type: "NEW_RESERVATION",
+            title: "Reservation Confirmed",
+            message: `${reservation.customerName}'s reservation has been confirmed.`,
+            link: "/business/reservations",
+          },
+        });
+
+        return updatedReservation;
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        maxWait: 5000,
+        timeout: 10000,
+      },
+    );
+
+    return {
+      success: true,
+      message: "Reservation confirmed successfully.",
+      reservation: result,
+    };
+  } catch (error) {
+    if (error instanceof Error) {
+      switch (error.message) {
+        case "RESERVATION_NOT_FOUND":
+          return {
+            success: false,
+            message: "Reservation not found or already processed.",
+          };
+
+        case "TABLE_NOT_FOUND":
+          return {
+            success: false,
+            message: "Selected table was not found or is inactive.",
+          };
+
+        case "TABLE_CAPACITY_EXCEEDED":
+          return {
+            success: false,
+            message: "Selected table cannot accommodate these guests.",
+          };
+
+        case "TABLE_CONFLICT":
+          return {
+            success: false,
+            message: "This table is already booked for that time.",
+          };
+      }
+    }
+
+    console.error("Confirm reservation error:", error);
+
+    return {
+      success: false,
+      message: "Failed to confirm reservation.",
+    };
+  }
+}

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getCategories } from "@/actions/CategoryAction";
-import CategoryManagement from "../../components/categories/CategoryForm";
+import CategoryManagement from "@/app/components/categories/CategoryForm";
 
 async function CategoriesContent() {
   const result = await getCategories();

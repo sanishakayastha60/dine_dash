@@ -8,7 +8,8 @@ import { supabase } from "@/lib/supabase/client";
 
 type OrderNotificationPayload = {
   id: string;
-  userId: string;
+  userId?: string;
+  businessId?: string;
   title: string;
   message: string;
   link?: string | null;
@@ -19,35 +20,77 @@ export default function OrderNotificationListener() {
   const router = useRouter();
 
   useEffect(() => {
-    if (status !== "authenticated" || !session?.user?.id) return;
+    if (status !== "authenticated" || !session?.user?.id) {
+      return;
+    }
 
     let cancelled = false;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const channels: ReturnType<typeof supabase.channel>[] = [];
 
     const setupRealtime = async () => {
       try {
         const response = await fetch("/api/notifications/realtime-token", {
+          method: "GET",
           cache: "no-store",
+          credentials: "include",
         });
 
         if (!response.ok) {
-          throw new Error("Unable to authorize notifications");
+          const errorText = await response.text();
+
+          console.error("Notification authorization failed:", {
+            status: response.status,
+            response: errorText,
+          });
+
+          return;
         }
 
         const { token } = await response.json();
 
-        if (cancelled) return;
+        if (!token || cancelled) return;
 
         await supabase.realtime.setAuth(token);
 
-        channel = supabase
-          .channel(`customer:${session.user.id}`, {
-            config: { private: true },
+        if (cancelled) return;
+
+        const role = session.user.role;
+        const userId = session.user.id;
+
+        let channelName: string;
+
+        if (role === "USER") {
+          channelName = `customer:${userId}`;
+        } else if (role === "BUSINESS") {
+          // Replace this with the actual business ID
+          // if your notification channels use business IDs.
+          channelName = `business:${userId}`;
+        } else {
+          return;
+        }
+
+        const channel = supabase
+          .channel(channelName, {
+            config: {
+              private: true,
+            },
           })
           .on("broadcast", { event: "order_notification" }, (event) => {
             const payload = event.payload as OrderNotificationPayload;
 
-            if (!payload || payload.userId !== session.user.id) {
+            if (!payload) return;
+
+            // Verify notification recipient.
+            if (role === "USER" && payload.userId !== userId) {
+              return;
+            }
+
+            if (
+              role === "BUSINESS" &&
+              payload.businessId !== undefined &&
+              !payload.businessId
+            ) {
               return;
             }
 
@@ -56,7 +99,7 @@ export default function OrderNotificationListener() {
               duration: 5000,
               action: payload.link
                 ? {
-                    label: "View order",
+                    label: "View",
                     onClick: () => {
                       router.push(payload.link!);
                     },
@@ -64,7 +107,6 @@ export default function OrderNotificationListener() {
                 : undefined,
             });
 
-            // Refresh server-rendered notification data if needed.
             router.refresh();
           })
           .subscribe((subscriptionStatus, err) => {
@@ -75,12 +117,16 @@ export default function OrderNotificationListener() {
             }
 
             if (subscriptionStatus === "SUBSCRIBED") {
-              console.log("Customer notification channel connected!");
+              console.log(`${role} notification channel connected!`);
             }
           });
 
-        if (cancelled && channel) {
-          await supabase.removeChannel(channel);
+        channels.push(channel);
+
+        if (cancelled) {
+          await Promise.all(
+            channels.map((item) => supabase.removeChannel(item)),
+          );
         }
       } catch (error) {
         console.error("ORDER NOTIFICATION ERROR:", error);
@@ -92,11 +138,11 @@ export default function OrderNotificationListener() {
     return () => {
       cancelled = true;
 
-      if (channel) {
-        void supabase.removeChannel(channel);
-      }
+      void Promise.all(
+        channels.map((channel) => supabase.removeChannel(channel)),
+      );
     };
-  }, [session?.user?.id, status, router]);
+  }, [session?.user?.id, session?.user?.role, status, router]);
 
   return null;
 }
