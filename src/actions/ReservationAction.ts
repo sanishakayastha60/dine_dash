@@ -843,7 +843,7 @@ export async function confirmReservation(
         const reservation = await tx.reservation.findFirst({
           where: {
             id: reservationId,
-            business: {
+            businessInfo: {
               userId: session.user.id,
             },
             status: "PENDING",

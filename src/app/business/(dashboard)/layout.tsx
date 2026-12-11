@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 import { getCurrentBusiness } from "@/lib/getCurrentUser";
@@ -23,6 +24,7 @@ async function BusinessLayoutContent({
 }: {
   children: React.ReactNode;
 }) {
+  await connection();
   const business = await getCurrentBusiness();
 
   if (!business) {

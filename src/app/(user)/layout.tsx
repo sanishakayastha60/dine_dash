@@ -9,14 +9,16 @@ export default function UserLayout({
 }) {
   return (
     <Providers>
-      <CartProvider>
-        <div className="min-h-screen flex flex-col">
-          <Suspense fallback={<div className="h-20 w-full bg-white" />}>
-            <NavbarWrapper />
-          </Suspense>
-          <main className="flex-1 min-h-0">{children}</main>{" "}
-        </div>
-      </CartProvider>
+      <Suspense fallback={<div className="min-h-screen bg-white" />}>
+        <CartProvider>
+          <div className="min-h-screen flex flex-col">
+            <Suspense fallback={<div className="h-20 w-full bg-white" />}>
+              <NavbarWrapper />
+            </Suspense>
+            <main className="flex-1 min-h-0">{children}</main>{" "}
+          </div>
+        </CartProvider>
+      </Suspense>
     </Providers>
   );
 }

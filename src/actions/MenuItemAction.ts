@@ -241,7 +241,7 @@ export async function getAllPublicMenuItems() {
       success: true,
       menuItems: menuItems.map((item) => ({
         ...item,
-        price: item.price.toString(),
+        price: Number(item.price),
       })),
     };
   } catch (error) {

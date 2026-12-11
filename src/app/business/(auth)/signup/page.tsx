@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 
 const initialForm = {
   ownerName: "",
@@ -67,21 +67,41 @@ export default function BusinessSignupPage() {
         return;
       }
 
-      // automatic sign in : login garepaxi
       const result = await signIn("business-credentials", {
         identifier: form.phone.trim(),
         password: form.password,
         redirect: false,
       });
-      if (!result || result.error) {
+
+      console.log("SIGN IN RESULT:", result);
+
+      if (!result || result.error || !result.ok) {
         setError(
-          "Account created successfully but automatic login failed. Please log In",
+          "Account created, but automatic login failed. Please log in manually.",
         );
-        router.push("/business/login");
         return;
       }
-      // successfully logged in user le automatic login bhako
-      router.push("/business");
+
+      const session = await getSession();
+
+      console.log("BUSINESS SESSION:", session);
+
+      if (!session?.user) {
+        setError("Login succeeded but session could not be retrieved.");
+        return;
+      }
+
+      if (session.user.role !== "BUSINESS") {
+        setError("Business account role was not detected.");
+        return;
+      }
+
+      if (session.user.isVerified) {
+        router.replace("/business");
+      } else {
+        router.replace("/business/verification-pending");
+      }
+
       router.refresh();
     } catch {
       setError("Something went wrong");

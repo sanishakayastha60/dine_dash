@@ -1,8 +1,9 @@
 import { getAllPublicMenuItems } from "@/actions/MenuItemAction";
 import FoodSearch from "@/app/components/search/FoodSearch";
 import Link from "next/link";
+import { Suspense } from "react";
 
-export default async function AllFoodItemsPage() {
+async function AllFoodItemsContent() {
   const result = await getAllPublicMenuItems();
   const foodItems = result.menuItems ?? [];
 
@@ -70,5 +71,18 @@ export default async function AllFoodItemsPage() {
         </div>
       </section>
     </main>
+  );
+}
+export default function AllFoodItemsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-white px-4 py-12">
+          <p className="text-center text-gray-500">Loading food items...</p>
+        </main>
+      }
+    >
+      <AllFoodItemsContent />
+    </Suspense>
   );
 }

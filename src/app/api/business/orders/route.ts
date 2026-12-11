@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/getCurrentUser";
+import { connection } from "next/server";
 
 export async function GET() {
+  await connection();
   try {
     const user = await getCurrentUser();
 

@@ -1,17 +1,34 @@
 "use server";
-import { authOptions } from "@/lib/auth";
-import { getServerSession } from "next-auth";
+
+import { getCurrentUser } from "@/lib/getCurrentUser";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
+async function getAuthenticatedBusiness() {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== "BUSINESS") {
+    return null;
+  }
+
+  return prisma.businessInfo.findUnique({
+    where: {
+      userId: user.id,
+    },
+    select: {
+      id: true,
+    },
+  });
+}
+
 export async function getCategories() {
   try {
-    const business = await prisma.businessInfo.findFirst();
+    const business = await getAuthenticatedBusiness();
 
     if (!business) {
       return {
         success: false,
-        message: "Business information not found",
+        message: "Business not found or unauthorized",
         categories: [],
       };
     }
@@ -40,7 +57,7 @@ export async function getCategories() {
       })),
     };
   } catch (error) {
-    console.error("Get categories error:", error);
+    console.error("GET CATEGORIES ERROR:", error);
 
     return {
       success: false,
@@ -52,17 +69,26 @@ export async function getCategories() {
 
 export async function toggleCategory(categoryId: string) {
   try {
-    const business = await prisma.businessInfo.findFirst();
+    const business = await getAuthenticatedBusiness();
 
     if (!business) {
       return {
         success: false,
-        message: "Business information not found",
+        message: "Business not found or unauthorized",
+      };
+    }
+
+    if (!categoryId || typeof categoryId !== "string") {
+      return {
+        success: false,
+        message: "Invalid category ID",
       };
     }
 
     const category = await prisma.category.findUnique({
-      where: { id: categoryId },
+      where: {
+        id: categoryId,
+      },
     });
 
     if (!category) {
@@ -83,7 +109,9 @@ export async function toggleCategory(categoryId: string) {
 
     if (existing) {
       await prisma.businessCategory.delete({
-        where: { id: existing.id },
+        where: {
+          id: existing.id,
+        },
       });
     } else {
       await prisma.businessCategory.create({
@@ -94,15 +122,15 @@ export async function toggleCategory(categoryId: string) {
       });
     }
 
-    revalidatePath("/categories");
-    revalidatePath("/menu");
+    revalidatePath("/business/categories");
+    revalidatePath("/business/menu");
 
     return {
       success: true,
       message: existing ? "Category deselected" : "Category selected",
     };
   } catch (error) {
-    console.error("Toggle category error:", error);
+    console.error("TOGGLE CATEGORY ERROR:", error);
 
     return {
       success: false,
@@ -113,28 +141,12 @@ export async function toggleCategory(categoryId: string) {
 
 export async function getSelectedCategories() {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.id) {
-      return {
-        success: false,
-        message: "Unauthorized",
-        categories: [],
-      };
-    }
-    const business = await prisma.businessInfo.findFirst({
-      where: {
-        userId: session.user.id,
-      },
-      select: {
-        id: true,
-      },
-    });
+    const business = await getAuthenticatedBusiness();
 
     if (!business) {
       return {
         success: false,
-        message: "Business not found",
+        message: "Business not found or unauthorized",
         categories: [],
       };
     }
@@ -164,7 +176,7 @@ export async function getSelectedCategories() {
       })),
     };
   } catch (error) {
-    console.error(error);
+    console.error("GET SELECTED CATEGORIES ERROR:", error);
 
     return {
       success: false,

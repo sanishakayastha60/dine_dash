@@ -124,6 +124,20 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role;
       }
 
+      // Get business verification status
+      if (user && user.role === "BUSINESS") {
+        const business = await prisma.businessInfo.findUnique({
+          where: {
+            userId: user.id,
+          },
+          select: {
+            isVerified: true,
+          },
+        });
+
+        token.isVerified = business?.isVerified ?? false;
+      }
+
       return token;
     },
 
@@ -132,6 +146,8 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string;
         session.user.email = token.email as string | null;
         session.user.role = token.role as "USER" | "BUSINESS" | "SUPERADMIN";
+
+        session.user.isVerified = token.isVerified ?? false;
       }
 
       return session;

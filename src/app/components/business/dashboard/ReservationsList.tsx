@@ -6,7 +6,7 @@ type Reservation = {
   guestCount: number;
   reservationDate: Date;
   status: string;
-  table: {
+  businessTable: {
     tableNumber: string;
   } | null;
 };
@@ -44,8 +44,8 @@ export default function ReservationsList({
             </p>
 
             <p className="mt-1 text-xs text-gray-500">
-              {reservation.table
-                ? `Table ${reservation.table.tableNumber}`
+              {reservation.businessTable
+                ? `Table ${reservation.businessTable.tableNumber}`
                 : "Table not assigned"}
             </p>
           </div>

@@ -1,7 +1,9 @@
 import { getPublicBusinessInfo } from "@/actions/BusinessInfoAction";
 import Link from "next/link";
 import BusinessSearch from "@/app/components/search/BusinessSearch";
-export default async function AllBusinessesPage() {
+import { Suspense } from "react";
+
+async function AllBusinessesContent() {
   const result = await getPublicBusinessInfo();
   const businesses = result.businesses;
 
@@ -77,5 +79,19 @@ export default async function AllBusinessesPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function AllBusinessesPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-white px-4 py-12">
+          <p className="text-center text-gray-500">Loading businesses...</p>
+        </main>
+      }
+    >
+      <AllBusinessesContent />
+    </Suspense>
   );
 }

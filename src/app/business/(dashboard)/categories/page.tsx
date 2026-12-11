@@ -1,8 +1,12 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
+
 import { getCategories } from "@/actions/CategoryAction";
 import CategoryManagement from "@/app/components/categories/CategoryForm";
 
 async function CategoriesContent() {
+  await connection();
+
   const result = await getCategories();
 
   if (!result.success) {

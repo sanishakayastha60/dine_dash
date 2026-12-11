@@ -77,7 +77,10 @@ export async function getBusinessReservations() {
 }
 
 // 2. Confirm a pending reservation and allocate a table
-export async function confirmReservation(reservationId: string) {
+export async function confirmReservation(
+  reservationId: string,
+  tableId?: string,
+) {
   try {
     if (!reservationId?.trim()) {
       return {
@@ -86,6 +89,12 @@ export async function confirmReservation(reservationId: string) {
       };
     }
 
+    if (tableId !== undefined && !tableId.trim()) {
+      return {
+        success: false,
+        message: "Invalid table ID.",
+      };
+    }
     const business = await getAuthenticatedBusiness();
 
     if (!business) {
@@ -127,8 +136,6 @@ export async function confirmReservation(reservationId: string) {
               reservation.reservationDate.getTime() +
                 reservation.durationMinutes * 60 * 1000,
             );
-
-            // Find active tables with sufficient capacity
             const tables = await tx.businessTable.findMany({
               where: {
                 businessId: business.id,
@@ -136,6 +143,7 @@ export async function confirmReservation(reservationId: string) {
                 capacity: {
                   gte: reservation.guestCount,
                 },
+                ...(tableId ? { id: tableId } : {}),
               },
               select: {
                 id: true,
@@ -159,7 +167,6 @@ export async function confirmReservation(reservationId: string) {
               },
             });
 
-            // Find the smallest suitable available table
             const availableTable = tables.find((table) => {
               return !table.reservation.some((existing) => {
                 const existingEnd = new Date(
@@ -172,6 +179,19 @@ export async function confirmReservation(reservationId: string) {
             });
 
             if (!availableTable) {
+              throw new Error("NO_TABLE_AVAILABLE");
+            }
+            // Check whether the selected table has a conflicting reservation
+            const hasConflict = availableTable.reservation.some((existing) => {
+              const existingEnd = new Date(
+                existing.reservationDate.getTime() +
+                  existing.durationMinutes * 60 * 1000,
+              );
+
+              return existingEnd > reservation.reservationDate;
+            });
+
+            if (hasConflict) {
               throw new Error("NO_TABLE_AVAILABLE");
             }
 

@@ -16,7 +16,7 @@ type Reservation = {
   guestCount: number;
   specialRequest: string | null;
   status: string;
-  table: {
+  businessTable: {
     tableNumber: string;
     capacity: number;
   } | null;
@@ -56,10 +56,10 @@ export default function ReservationDashboard({ initialReservations }: Props) {
             ? {
                 ...r,
                 status: "CONFIRMED",
-                table: result.reservation?.table
+                businessTable: result.reservation?.businessTable
                   ? {
-                      tableNumber: result.reservation.table.tableNumber,
-                      capacity: result.reservation.table.capacity,
+                      tableNumber: result.reservation.businessTable.tableNumber,
+                      capacity: result.reservation.businessTable.capacity,
                     }
                   : null,
               }
@@ -219,8 +219,8 @@ export default function ReservationDashboard({ initialReservations }: Props) {
 
                 <p>
                   <strong>Table:</strong>{" "}
-                  {reservation.table
-                    ? `Table ${reservation.table.tableNumber} (Capacity: ${reservation.table.capacity})`
+                  {reservation.businessTable
+                    ? `Table ${reservation.businessTable.tableNumber} (Capacity: ${reservation.businessTable.capacity})`
                     : "Not assigned"}
                 </p>
               </div>

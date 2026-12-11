@@ -52,13 +52,13 @@ export async function PATCH(
       return tx.businessOrder.findUnique({
         where: { id },
         include: {
-          business: {
+          businessInfo: {
             select: {
               id: true,
               name: true,
             },
           },
-          items: true,
+          orderItem: true,
         },
       });
     });

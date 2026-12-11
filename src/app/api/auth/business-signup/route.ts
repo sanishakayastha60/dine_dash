@@ -6,12 +6,7 @@ export async function POST(req: NextRequest) {
   try {
     const { ownerName, email, phone, password } = await req.json();
 
-    if (
-      !ownerName?.trim() ||
-      !phone?.trim() ||
-      !password ||
-      (!email?.trim() && !phone?.trim())
-    ) {
+    if (!ownerName?.trim() || !phone?.trim() || !password) {
       return NextResponse.json(
         { message: "Please provide all required fields" },
         { status: 400 },
@@ -53,20 +48,31 @@ export async function POST(req: NextRequest) {
         phone: normalizedPhone,
         password: hashedPassword,
         role: "BUSINESS",
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        role: true,
+
+        businessInfo: {
+          create: {
+            name: `${ownerName.trim()}'s Business`,
+            address: "Not provided",
+            phoneNumber: normalizedPhone,
+            coverUrl: "",
+            logoUrl: "",
+            businessType: "RESTAURANT",
+            isVerified: false,
+          },
+        },
       },
     });
 
     return NextResponse.json(
       {
         message: "Business account registered successfully",
-        user,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+        },
       },
       { status: 201 },
     );

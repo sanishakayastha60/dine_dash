@@ -187,7 +187,7 @@ export async function deleteTable(tableId: string) {
       },
       select: {
         id: true,
-        reservations: {
+        reservation: {
           where: {
             status: {
               in: ["PENDING", "CONFIRMED"],
@@ -207,7 +207,7 @@ export async function deleteTable(tableId: string) {
       };
     }
 
-    if (table.reservations.length > 0) {
+    if (table.reservation.length > 0) {
       return {
         success: false,
         message: "This table has active reservations. Deactivate it instead.",

@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { connection } from "next/server";
 import { SignJWT, importJWK } from "jose";
 import { getCurrentUser } from "@/lib/getCurrentUser";
 
 export async function GET() {
+  await connection();
+
   try {
     const user = await getCurrentUser();
 
