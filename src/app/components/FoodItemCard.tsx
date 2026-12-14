@@ -71,7 +71,7 @@ export default function FoodItemCard({
   };
   return (
     <>
-      <div className="group relative w-full max-w-[280px] overflow-hidden bg-white shadow-md transition-all duration-300 hover:shadow-xl hover:shadow-[0_8px_25px_rgba(0,0,0,0.12)]">
+      <div className="group relative w-full min-w-0 overflow-hidden bg-white shadow-md transition-all duration-300 hover:shadow-xl hover:shadow-[0_8px_25px_rgba(0,0,0,0.12)]">
         <span className="absolute left-0 top-0 h-[2px] w-0 z-20 bg-[#788653] transition-all duration-300 group-hover:w-full" />
 
         <span className="absolute right-0 top-0 h-0 w-[2px] z-20 bg-[#788653] transition-all duration-300 delay-300 group-hover:h-full" />

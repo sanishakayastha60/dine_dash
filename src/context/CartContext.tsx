@@ -80,7 +80,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const GUEST_CART_KEY = "guest-food-cart";
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
 
   const [serverCart, setServerCart] = useState<CartItem[]>([]);
   const [serverBusinesses, setServerBusinesses] = useState<CartBusiness[]>([]);
@@ -92,14 +92,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   const mergeStarted = useRef(false);
+  const userRole = session?.user?.role;
 
+  const isBusiness = userRole === "BUSINESS";
+  const isCustomer = userRole === "USER";
   const isGuest = status === "unauthenticated";
 
-  const cart = isGuest ? guestCart : serverCart;
+  const cart = isGuest ? guestCart : isCustomer ? serverCart : [];
 
   // Load guest cart from localStorage
   useEffect(() => {
     if (status === "loading") return;
+    if (isBusiness || isCustomer) {
+      setGuestCart([]);
+      setGuestLoaded(true);
+      setLoading(false);
+      return;
+    }
 
     try {
       const savedCart = localStorage.getItem(GUEST_CART_KEY);
@@ -118,7 +127,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setGuestLoaded(true);
       setLoading(false);
     }
-  }, [status]);
+  }, [status, isBusiness, isCustomer]);
 
   // Save guest cart
   useEffect(() => {
@@ -128,13 +137,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [guestCart, guestLoaded, status]);
 
   const refreshCart = useCallback(async () => {
-    if (status !== "authenticated") return;
+    if (status !== "authenticated" || !isCustomer) {
+      setServerCart([]);
+      setServerBusinesses([]);
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await fetch("/api/cart");
 
       if (!response.ok) {
-        throw new Error("Failed to fetch cart");
+        const errorText = await response.text();
+
+        console.error("Cart API Error:", {
+          status: response.status,
+          statusText: response.statusText,
+          response: errorText,
+        });
+
+        throw new Error(`Failed to fetch cart: ${response.status}`);
       }
 
       const data = await response.json();
@@ -159,19 +181,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, [status, isCustomer]);
 
   // Fetch authenticated user's cart
   useEffect(() => {
-    if (status === "authenticated") {
+    if (status === "loading") return;
+
+    if (isCustomer) {
       refreshCart();
+    } else {
+      setServerCart([]);
+      setServerBusinesses([]);
+      setLoading(false);
     }
-  }, [status, refreshCart]);
+  }, [status, isCustomer, refreshCart]);
 
   // Merge guest cart into database after login
   useEffect(() => {
     if (
       status !== "authenticated" ||
+      !isCustomer ||
       !guestLoaded ||
       guestCart.length === 0 ||
       mergeStarted.current
@@ -218,7 +247,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
 
     mergeGuestCart();
-  }, [status, guestLoaded, guestCart, refreshCart]);
+  }, [status, isCustomer, guestLoaded, guestCart, refreshCart]);
 
   const addToCart = async (menuItemId: string, details?: GuestItemDetails) => {
     if (status === "loading") {
@@ -273,6 +302,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setIsCartOpen(true);
       return;
     }
+    if (status === "authenticated" && !isCustomer) {
+      throw new Error("Business accounts cannot add items to cart.");
+    }
 
     const response = await fetch("/api/cart", {
       method: "POST",
@@ -309,6 +341,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
       return;
     }
+    if (status === "authenticated" && !isCustomer) {
+      throw new Error("Business accounts cannot add items to cart.");
+    }
 
     const response = await fetch("/api/cart", {
       method: "PATCH",
@@ -333,6 +368,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         previous.filter((item) => item.menuItemId !== menuItemId),
       );
       return;
+    }
+    if (status === "authenticated" && !isCustomer) {
+      throw new Error("Business accounts cannot add items to cart.");
     }
 
     const response = await fetch("/api/cart", {
@@ -381,6 +419,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cart, serverBusinesses]);
 
   const setOrderType = async (businessId: string, type: OrderType) => {
+    if (!isCustomer && !isGuest) {
+      throw new Error("Unauthorized cart operation.");
+    }
     const response = await fetch("/api/cart/fulfillment", {
       method: "PATCH",
       headers: {
@@ -444,8 +485,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <FloatingCart />
-      <CartDrawer />
+      {(isGuest || isCustomer) && status !== "loading" && (
+        <>
+          <FloatingCart />
+          <CartDrawer />
+        </>
+      )}
     </CartContext.Provider>
   );
 }

@@ -145,11 +145,11 @@ async function BusinessDetailsContent({ params }: Props) {
 
                 <div className="min-w-0 flex-1 pt-0.5">
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                    Phone Number
+                    Address
                   </p>
 
                   <p className="break-all text-sm font-medium leading-6 text-[#292D23]">
-                    {business.phoneNumber || "Not provided"}
+                    {business.address || "Not provided"}
                   </p>
                 </div>
               </div>
@@ -179,11 +179,11 @@ async function BusinessDetailsContent({ params }: Props) {
 
                 <div className="min-w-0 flex-1 pt-0.5">
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                    Phone Number
+                    Type
                   </p>
 
                   <p className="break-all text-sm font-medium leading-6 text-[#292D23]">
-                    {business.phoneNumber || "Not provided"}
+                    {business.businessType || "Not provided"}
                   </p>
                 </div>
               </div>

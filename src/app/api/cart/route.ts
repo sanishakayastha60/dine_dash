@@ -47,6 +47,11 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
+    console.log("CART AUTH DEBUG:", {
+      authenticated: !!user,
+      userId: user?.id,
+      role: user?.role,
+    });
 
     if (!user || user.role !== "USER") {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
