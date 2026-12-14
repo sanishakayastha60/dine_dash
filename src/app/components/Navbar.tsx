@@ -129,7 +129,7 @@ export default function Navbar({ user }: NavbarProps) {
   };
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white shadow-sm ">
+    <nav className="sticky top-0 z-80 w-full border-b border-gray-100 bg-white shadow-sm ">
       <div className="mx-auto px-6">
         <div className="h-20 flex items-center justify-between ">
           <Link
@@ -468,12 +468,23 @@ export default function Navbar({ user }: NavbarProps) {
                 )}
               </div>
             ) : (
-              <Link
-                href="/login"
-                className="block text-center bg-[#788653] text-white py-3 mx-4"
-              >
-                Sign In
-              </Link>
+              <div className="flex flex-col gap-3 px-4">
+                <Link
+                  href="/business/signup"
+                  className="group relative inline-flex items-center justify-center overflow-hidden text-[#788653] border border-2 border-[#788653] px-6 py-3 font-medium bg-transparent transition-colors duration-300"
+                >
+                  <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
+                  <span className="relative z-10">Register your Business</span>
+                </Link>
+
+                <Link
+                  href="/login"
+                  className="group relative inline-flex items-center justify-center overflow-hidden bg-[#788653] px-6 py-3 font-medium text-white transition-colors duration-300"
+                >
+                  <span className="absolute inset-0 -translate-x-full bg-[#4C5B35] transition-transform duration-500 ease-in-out group-hover:translate-x-0" />
+                  <span className="relative z-10">Sign In</span>
+                </Link>
+              </div>
             )}
           </div>
         )}
