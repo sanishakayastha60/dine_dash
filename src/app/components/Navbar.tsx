@@ -213,13 +213,13 @@ export default function Navbar({ user }: NavbarProps) {
                 }`}
               >
                 <div className="w-full px-6 py-4 bg-white">
-                  <div className="mx-auto flex flex-col items-start gap-4">
+                  <div className="mx-auto flex w-full flex-col items-stretch gap-4">
                     {navLinks.map((link, index) => (
                       <Link
                         href={link.href}
                         key={index}
                         onClick={closeMenus}
-                        className="group flex w-full items-center justify-between px-3 py-2 text-[#292D23] transition-all hover:bg-[#F4F5EF] hover:pl-4 hover:text-[#788653]"
+                        className="group flex w-full items-center px-3 py-2 text-[#292D23] transition-all duration-300  hover:bg-[#F4F5EF] hover:pl-4 hover:text-[#788653] cursor-pointer"
                       >
                         {link.label}
                       </Link>
