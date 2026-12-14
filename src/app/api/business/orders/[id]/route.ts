@@ -150,24 +150,28 @@ export async function PATCH(
 
       const details = notificationDetails[nextStatus];
 
-      const notification = await tx.customerNotification.create({
-        data: {
-          userId: orderForNotification.order.userId,
-          orderId: orderForNotification.orderId,
-          businessOrderId: id,
-          type: details.type,
-          title: details.title,
-          message: details.message,
-          link: "/orders",
-        },
-        select: {
-          id: true,
-          userId: true,
-          title: true,
-          message: true,
-          link: true,
-        },
-      });
+      let notification = null;
+
+      if (orderForNotification.order.userId) {
+        notification = await tx.customerNotification.create({
+          data: {
+            userId: orderForNotification.order.userId,
+            orderId: orderForNotification.orderId,
+            businessOrderId: id,
+            type: details.type,
+            title: details.title,
+            message: details.message,
+            link: "/orders",
+          },
+          select: {
+            id: true,
+            userId: true,
+            title: true,
+            message: true,
+            link: true,
+          },
+        });
+      }
 
       const updatedOrder = await tx.businessOrder.findUnique({
         where: { id },
@@ -184,10 +188,12 @@ export async function PATCH(
     });
 
     // Broadcast after the database transaction commits.
-    try {
-      await broadcastOrderNotification(updated.notification);
-    } catch (error) {
-      console.error("ORDER NOTIFICATION BROADCAST ERROR:", error);
+    if (updated.notification) {
+      try {
+        await broadcastOrderNotification(updated.notification);
+      } catch (error) {
+        console.error("ORDER NOTIFICATION BROADCAST ERROR:", error);
+      }
     }
 
     return NextResponse.json({

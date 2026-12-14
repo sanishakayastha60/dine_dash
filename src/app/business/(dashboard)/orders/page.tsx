@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ManualOrderModal from "@/app/components/ManualOrderModal";
 
 type OrderStatus =
   | "PENDING"
@@ -87,6 +88,7 @@ export default function BusinessOrdersPage() {
   const [activeTab, setActiveTab] = useState<Tab>("ALL");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showManualOrder, setShowManualOrder] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async (showLoader = false) => {
@@ -204,13 +206,22 @@ export default function BusinessOrdersPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => fetchOrders(true)}
-            disabled={loading}
-            className="rounded-lg border bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-          >
-            {loading ? "Refreshing..." : "↻ Refresh Orders"}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => setShowManualOrder(true)}
+              className="rounded-lg bg-[#788653] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4C5B35]"
+            >
+              + Add Manual Order
+            </button>
+
+            <button
+              onClick={() => fetchOrders(true)}
+              disabled={loading}
+              className="rounded-lg border border-[#788653] bg-white px-4 py-2.5 text-sm font-medium text-[#788653] transition hover:bg-[#788653] hover:text-white disabled:opacity-50"
+            >
+              {loading ? "Refreshing..." : "↻ Refresh Orders"}
+            </button>
+          </div>
         </div>
 
         {/* Statistics */}
@@ -485,6 +496,12 @@ export default function BusinessOrdersPage() {
           </div>
         )}
       </div>
+      {showManualOrder && (
+        <ManualOrderModal
+          onClose={() => setShowManualOrder(false)}
+          onCreated={() => fetchOrders(true)}
+        />
+      )}
     </div>
   );
 }
