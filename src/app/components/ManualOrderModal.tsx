@@ -110,7 +110,7 @@ export default function ManualOrderModal({ onClose, onCreated }: Props) {
     try {
       setSubmitting(true);
 
-      const response = await fetch("/api/orders/manual", {
+      const response = await fetch("/api/business/orders/manual", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
